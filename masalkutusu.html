@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masal Kutusu · Türk Masalları Derlemesi</title>
+    <style>
+        /* TEMA DEĞİŞKENLERİ */
+        :root {
+            --bg-color: #f9f7f1; 
+            --text-color: #2b2b2b; 
+            --sidebar-bg: #f0eadd;
+            --primary-color: #8a2a2a; 
+            --meta-color: #666666;
+            --button-bg: #e4dccc;
+            --button-hover: #d4c8b2;
+            --border-color: #dcd3c1;
+            --font-size-base: 18px; 
+            --shadow-color: rgba(0,0,0,0.06);
+        }
+
+        body.dark-mode {
+            --bg-color: #16161e;
+            --text-color: #d1d5db;
+            --sidebar-bg: #1f1f2e;
+            --primary-color: #e06c75;
+            --meta-color: #9ca3af;
+            --button-bg: #282c34;
+            --button-hover: #3b4048;
+            --border-color: #2c323c;
+            --shadow-color: rgba(0,0,0,0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* TEMA TUTARLILIĞI İÇİN METİN SEÇİM RENGİ */
+        ::selection {
+            background-color: var(--button-hover);
+            color: var(--primary-color);
+        }
+
+        /* OKUMA İLERLEME ÇUBUĞU */
+        #progressBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background-color: var(--primary-color);
+            width: 0%;
+            z-index: 9999;
+            transition: width 0.1s;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: var(--font-size-base);
+            line-height: 1.8;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--sidebar-bg);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px var(--shadow-color);
+            position: relative;
+            z-index: 20;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            font-family: Georgia, serif;
+            font-style: italic;
+        }
+
+        button, select, input {
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        button:hover { background-color: var(--button-hover); }
+
+        /* KLAVYE ERİŞİLEBİLİRLİĞİ (TAB TUŞU ODAĞI) */
+        button:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 2px dashed var(--primary-color);
+            outline-offset: 3px;
+        }
+
+        .layout {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .layout {
+                flex-direction: row;
+                align-items: flex-start;
+            }
+        }
+
+        /* YAN MENÜ VE ARAMA/FİLTRE */
+        aside {
+            width: 100%;
+            background-color: var(--bg-color);
+            padding: 1.5rem;
+            border-right: 1px solid var(--border-color);
+        }
+
+        @media (min-width: 768px) {
+            aside {
+                width: 300px;
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                overflow-y: auto;
+            }
+        }
+
+        .arama-kutusu {
+            width: 100%;
+            margin-bottom: 1rem;
+            background-color: var(--bg-color);
+        }
+
+        .filtre-kutusu {
+            width: 100%;
+            margin-bottom: 1.5rem;
+            background-color: var(--bg-color);
+        }
+
+        .masal-listesi-baslik {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--meta-color);
+            margin-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.3rem;
+        }
+
+        .masal-listesi {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .masal-listesi li { display: block; }
+        .masal-listesi li.gizli { display: none; }
+
+        .masal-listesi button {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            padding: 0.8rem 1rem;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .masal-listesi button:hover, .masal-listesi button.active {
+            background-color: var(--sidebar-bg);
+            padding-left: 1.5rem;
+        }
+
+        .masal-listesi button.active {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .masal-listesi button.active::before {
+            content: "•";
+            position: absolute;
+            left: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        /* OKUMA ALANI */
+        main {
+            flex: 1;
+            padding: 2.5rem 1.5rem;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .masal-icerik {
+            display: none;
+            width: 100%;
+            max-width: 720px;
+            animation: fadeIn 0.5s ease-out;
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        .masal-icerik.active { display: block; }
+
+        .masal-icerik h2 {
+            color: var(--primary-color);
+            margin-bottom: 0.2rem;
+            font-size: 2.4rem;
+            text-align: center;
+            font-weight: normal;
+        }
+
+        .masal-meta {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--meta-color);
+            font-family: system-ui, sans-serif;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .masal-gorsel {
+            width: 100%;
+            max-height: 450px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 16px var(--shadow-color);
+            border: 1px solid var(--border-color);
+        }
+
+        /* MASAL KİTABI İLK HARF (DROP CAP) */
+        .masal-icerik p:first-of-type::first-letter {
+            float: left;
+            font-size: 4rem;
+            line-height: 0.8;
+            padding-top: 0.2rem;
+            padding-right: 0.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* MASAL KİTABI İLK SATIR VURGUSU (SMALL CAPS) */
+        .masal-icerik p:first-of-type::first-line {
+            font-variant: small-caps;
+            font-size: 1.05em;
+            letter-spacing: 0.5px;
+        }
+
+        .masal-icerik p {
+            margin-bottom: 1.2rem;
+            text-align: justify;
+            text-indent: 2rem;
+        }
+        
+        .masal-icerik p:first-of-type { text-indent: 0; }
+
+        /* ALINTI VE DİYALOG TASARIMI */
+        .masal-icerik blockquote {
+            margin: 1.5rem 0 1.5rem 1rem;
+            padding: 1rem 1.5rem;
+            background-color: var(--sidebar-bg);
+            border-left: 4px solid var(--primary-color);
+            font-style: italic;
+            color: var(--meta-color);
+            border-radius: 0 8px 8px 0;
+            text-indent: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    /* Kütüphane ve okuma düzeni */
+[hidden]{display:none!important}
+body.sepya{--bg-color:#f1dfba;--sidebar-bg:#e6cfa0;--button-bg:#ebd5ad;--text-color:#432f20;--border-color:#c8aa77;--meta-color:#674936}
+header,nav,.satir,.arac{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:14px max(4%,calc((100% - 1152px)/2))}
+header h1 button{background:none;border:none;font:italic bold 25px Georgia;color:var(--primary-color);padding:0}
+button,select,input{max-width:100%}
+button{transition:background-color .2s}
+button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true],.ana{background:var(--primary-color);color:var(--bg-color);border-color:transparent}
+
+h2,h3,summary{font-family:Georgia,serif;color:var(--primary-color);font-weight:normal;line-height:1.22}
+h2{font-size:clamp(32px,5vw,52px)}
+h3,summary{font-size:23px}
+small,.etiket,footer{font:14px/1.6 system-ui;color:var(--meta-color)}
+.etiket{font-size:12px;letter-spacing:1.4px;text-transform:uppercase}
+#raf,#kiyas{width:min(1152px,92%);margin:36px auto;font-size:16px}
+.satir{justify-content:space-between}
+#secim{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+#secim>*{margin:0;flex:1 1 160px}
+#secim input{flex:2 1 230px}
+
+.kart img{width:100%;aspect-ratio:1.79;object-fit:cover;display:block;transition:transform .65s}
+
+.kart p,.masal-icerik,#onizleme,#ders,#test p,#anlam,#rapor p,#kiyas p{
+ font-size:var(--font-size-base);
+ font-family:var(--yazi,Georgia),serif;
+ line-height:var(--aralik,1.8);
+}
+#ayar{max-height:90vh;max-height:90dvh;overflow:auto}
+#ayar label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ayar select{width:52%}
+#ayar .arac{margin:12px 0}
+#onizleme{margin:5px 0 14px;padding:12px 14px;background:var(--bg-color);border-left:3px solid var(--primary-color);border-radius:4px;max-height:26vh;overflow:auto}
+#ayar .satir h3{font-size:22px}
+#ayar button:disabled{cursor:default}
+
+.kalp{position:absolute;right:12px;top:12px;border:none;border-radius:50%;background:var(--bg-color);color:var(--primary-color);font-size:23px;padding:0;width:42px;height:42px}
+#devam{margin-top:20px;width:100%;background:var(--sidebar-bg);text-align:left;padding:16px}
+#listeFiltre>*{margin-bottom:12px}
+main{flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
+main>*{width:100%;max-width:720px}
+
+#son,dialog,aside{font:16px/1.65 system-ui}
+#son>*,#kiyas>*{margin-bottom:20px}
+details,dialog,.kutu{border:1px solid var(--border-color);padding:18px;border-radius:8px;background:var(--sidebar-bg)}
+details[open] summary,.kutu h3{margin-bottom:14px}
+summary{cursor:pointer}
+dialog{position:fixed;margin:auto;width:min(480px,94%);color:var(--text-color)}
+dialog::backdrop{background:#19140f88}
+dialog label,dialog p,#test button,#test p,details p{display:block;margin:12px 0}
+#test button{width:100%;text-align:left}
+a{color:var(--primary-color)}
+.soz{padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline dotted var(--primary-color);text-underline-offset:4px}
+#rapor svg,#genel svg{width:100%;height:auto;display:block;border-radius:5px;margin:12px auto;max-width:720px}
+#kiyas{max-width:850px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:16px;overflow-wrap:anywhere}
+th,td{text-align:left;padding:12px 6px;border-bottom:1px solid var(--border-color)}
+th{color:var(--primary-color)}
+footer{text-align:center;margin-top:auto;padding:24px;border-top:1px solid var(--border-color)}
+@media(max-width:767px){
+
+aside{display:none}
+
+.masal-icerik p{text-align:left}
+
+#son details{padding:12px}
+table{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.masal-gorsel{aspect-ratio:2048/1143;height:auto}
+#rapor svg,#genel svg{color:#2b2b2b}
+@media(max-width:560px){
+
+#rapor,#genel{overflow-x:auto}
+}
+/* Masal Kutusu · Kitaplık ve okuma sayfası */
+:root{
+ --altin:#b4955a;
+ --kagit:#fffdf8;
+ --cizgi:#e1d7c3;
+ --soluk:#716453;
+ --vurgu:#621d1d;
+ --golge:0 6px 20px #58381509;
+}
+body.sepya{--kagit:#faebcc;--cizgi:#ccb287;--soluk:#6a4c29;--altin:#976920}
+body.dark-mode{--kagit:#20202c;--cizgi:#424151;--soluk:#c2b8ac;--altin:#ceae69;--vurgu:#f6a09d;color-scheme:dark}
+
+.simge{width:19px;height:19px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:43px;height:40px;flex:none}
+.motif{display:block;width:min(290px,75%);height:auto;margin:16px auto 0;color:var(--altin)}
+button:not(.soz){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;line-height:1.25;font-weight:550}
+button:not(.soz),input,select{border-radius:8px;border-color:var(--cizgi);transition:background-color .2s,box-shadow .2s,border-color .2s,color .2s}
+button:not(.ana,.kalp,.soz,[aria-pressed=true]):not(:disabled):hover{background:var(--sidebar-bg);color:var(--primary-color)}
+button.ana{border-color:transparent}
+button.ana:hover{background:var(--vurgu);filter:none}
+input,select{background-color:var(--kagit);font-size:16px;min-width:0;min-height:46px}
+header{background:var(--bg-color);padding-block:17px;box-shadow:none;border-bottom:1px solid var(--cizgi);gap:14px}
+header h1{line-height:1}
+header h1 button:not(.soz){font:italic bold 30px/1.2 Georgia,serif;letter-spacing:-1.2px;gap:12px}
+header nav button{background:none;border:0;font-size:15px;padding:10px 14px}
+header nav{gap:5px}
+header nav button.secili{color:var(--primary-color);background:var(--sidebar-bg)}
+#gece{border:1px solid var(--cizgi);border-radius:50%;width:42px;margin-left:12px;padding:0}
+#raf{margin:38px auto 64px}
+.baslik{text-align:center}
+.baslik .etiket,.masal-icerik::before{font:600 11px/1.6 system-ui,sans-serif;letter-spacing:3.3px;color:var(--soluk);text-transform:uppercase}
+.baslik h2{margin:5px auto 0;font-size:clamp(36px,5.4vw,64px);letter-spacing:-.044em;line-height:1.14}
+#secim{margin:28px 0 14px;gap:12px}
+#secim>*{flex:1 1 175px;min-height:49px}
+#secim #aramaKutusu{flex:2 1 260px}
+#aramaKutusu{padding-left:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='%23978158' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center}
+#secim button.ana{flex:0 0 auto;padding:0 22px}
+#sayac,#sil{font-size:13px;color:var(--soluk)}
+#sil{min-height:30px;background:none;border:none;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+#devam{color:var(--primary-color);border-left:3px solid var(--altin)}
+#kartlar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
+.kart{position:relative;display:flex;flex-direction:column;min-width:0;padding:9px 9px 5px;background:var(--kagit);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge);transition:box-shadow .3s,transform .3s}
+.kapak{position:relative;overflow:hidden;border-radius:8px;isolation:isolate}
+.kapak::after{content:"";position:absolute;inset:7px;border:1px solid #ffeab880;border-radius:4px;pointer-events:none}
+
+.numara{position:absolute;z-index:1;top:0;left:16px;padding:10px 0 17px;width:39px;background:#702223;color:#fff4d8;text-align:center;font:19px/1.1 Georgia,serif;clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%)}
+.kalp{z-index:2;top:14px;right:14px;box-shadow:0 2px 8px #1d120f25}
+.kart button.kalp{border-radius:50%}
+.kalp[aria-pressed=true] .simge{fill:currentColor;animation:sev .32s ease-out}
+@keyframes sev{50%{transform:scale(1.35)}}
+.bilgi,.kart h3,.kart p,.kart .satir,.iz{margin-inline:13px}
+.bilgi,.bilgi span{display:flex;align-items:center;gap:6px}
+.bilgi{margin-top:17px;justify-content:space-between;flex-wrap:wrap;font:500 12px/1.4 system-ui;color:var(--soluk)}
+.bilgi .simge{width:15px;height:15px;color:var(--altin)}
+.kart h3{font-size:clamp(24px,2.15vw,29px);line-height:1.16;letter-spacing:-.025em;margin-block:11px 8px}
+.kart p{margin-bottom:20px;overflow-wrap:anywhere}
+.iz{background:var(--cizgi);height:3px;margin-top:auto;border-radius:4px;overflow:hidden}
+.iz span{display:block;height:100%;background:var(--primary-color);transition:width .35s}
+.kart .satir{margin-top:0;padding:7px 0;gap:4px;border:none}
+.kart small{font-size:12px;color:var(--soluk)}
+.kart .ana{background:none;color:var(--primary-color);font-size:14px;padding:4px 0}
+.kart .ana:hover{color:var(--vurgu);background:none}
+.kart .ana svg{transition:transform .25s}
+@media(hover:hover){
+ .kart:hover{transform:translateY(-4px);box-shadow:0 11px 28px #4d261415}
+ .kart:hover img{transform:scale(1.045)}
+ .kart .ana:hover svg{transform:translateX(4px)}
+}
+/* Okuma ve bölüm sonu */
+#progressBar{height:3px;transition:width .18s ease-out}
+aside{flex:none;width:clamp(235px,25vw,290px);padding:32px 18px}
+.masal-listesi button:not(.soz){justify-content:flex-start;font-size:14px;padding:12px}
+.masal-listesi button.active{padding-left:22px}
+main{padding:32px clamp(16px,4vw,56px)}
+main>nav.arac{gap:6px;justify-content:center;padding-bottom:16px;border-bottom:1px solid var(--cizgi)}
+main>nav button,#son nav button,#son>.satir button,#kiyas>button{font-size:14px;background:var(--kagit);padding:10px 12px}
+.masal-icerik::before{display:block;text-align:center;margin-top:38px;content:attr(data-bolum)}
+.masal-icerik h2{margin:10px auto 14px;letter-spacing:-.04em;font-size:clamp(34px,4.2vw,54px);font-family:Georgia,serif}
+.masal-meta{letter-spacing:1.5px;font-size:12px;line-height:1.7;margin-bottom:0}
+.masal-icerik .motif{margin:15px auto 26px}
+.masal-icerik .motif:last-child{width:175px;margin-block:35px}
+.masal-gorsel{display:block;outline:1px solid var(--altin);outline-offset:4px;margin:0 auto 34px;border-radius:3px}
+.masal-icerik p:first-of-type::first-letter{font:normal 3.9em/.82 Georgia,serif;padding:6px 9px 0 0}
+.masal-icerik blockquote{position:relative;margin:30px 0;border-left:2px solid var(--altin);background:var(--sidebar-bg);color:var(--text-color);padding:24px 26px 22px 46px}
+blockquote::before{content:"“";position:absolute;top:4px;left:10px;font:62px/1 Georgia;color:var(--altin)}
+#son{min-width:0}
+details,.kutu,dialog{background:var(--kagit);border-color:var(--cizgi);padding:22px;border-radius:12px;box-shadow:var(--golge)}
+.kutu{background:var(--sidebar-bg);border-top:3px double var(--altin)}
+summary{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:22px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:24px/1 system-ui}
+details[open] summary::after{content:"−"}
+#test button:not(.ana){justify-content:flex-start}
+dialog[open],details[open]>div,#kiyas:not([hidden]){animation:fadeIn .25s ease-out}
+dialog::backdrop{background:#1e130f66;backdrop-filter:blur(4px)}
+#onizleme{border-color:var(--altin)}
+#kelime{flex:1;min-width:120px}
+#anlam{overflow-wrap:anywhere}
+/* Analiz ve karşılaştırma */
+.olcu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.olcu div{display:flex;flex-direction:column-reverse;align-items:center;padding:14px 4px;background:var(--sidebar-bg);border-radius:8px;text-align:center}
+.olcu dt{font:13px/1.5 system-ui;color:var(--soluk)}
+.olcu dd{font:32px/1.3 Georgia;color:var(--primary-color)}
+.kelime{display:inline-block;padding:3px 11px;border:1px solid var(--cizgi);border-radius:20px;background:var(--bg-color);font:15px/1.5 Georgia;margin:6px 6px 0 0}
+.yorum,#tablo p,#kiyas>p{border-left:3px solid var(--altin);background:var(--sidebar-bg);padding:16px 18px;margin-top:20px}
+#rapor svg,#genel svg{max-width:100%;min-width:0;border:1px solid var(--cizgi);background:#f9f7f1;cursor:zoom-in}
+#kiyas .arac select{flex:1 1 220px}
+#tablo table{background:var(--kagit);border-collapse:separate;border-spacing:0;border:1px solid var(--cizgi);border-radius:10px;overflow:hidden}
+#tablo tr:first-child{background:var(--sidebar-bg)}
+#tablo th,#tablo td{padding:14px}
+#tablo td:first-child{font-weight:600}
+#buyut{width:min(960px,96%);padding:14px;max-height:94dvh}
+#buyut div{overflow:auto;margin-top:10px}
+#buyut svg{display:block;width:100%;min-width:620px;height:auto}
+footer .motif{width:145px;margin:0 auto 12px}
+@media(max-width:990px){
+ #kartlar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #secim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .olcu{grid-template-columns:1fr 1fr}
+}
+@media(max-width:767px){
+ header{justify-content:center;gap:9px;padding:11px 3%}
+ header h1 button:not(.soz){font-size:26px}
+ header nav{width:100%;justify-content:center;gap:2px}
+ header nav button:not(.soz){font-size:13px;padding:8px;gap:5px}
+ #gece{margin-left:5px}
+ #raf{margin:25px auto 34px}
+ #kartlar{gap:18px 12px}
+ .baslik h2{font-size:clamp(33px,7vw,45px)}
+ .baslik .etiket{font-size:10px;letter-spacing:2.4px}
+ #secim{margin-top:20px;gap:8px}
+ #secim>*{font-size:14px;padding-right:8px}
+ #secim select{padding-left:8px}
+ #secim button.ana{padding:8px}
+ #tablo td,#tablo th{padding:10px 6px;font-size:13px}
+ main{padding:16px 4%}
+ main>nav.arac button,#son nav button,#son>.satir button{padding:9px;font-size:13px}
+ .masal-icerik::before{margin-top:24px}
+ summary{font-size:19px}
+ #son nav{justify-content:center;gap:6px}
+ #son nav .simge{display:none}
+}
+@media(max-width:620px){
+ #kartlar{grid-template-columns:minmax(0,1fr)}
+ #secim #aramaKutusu,#secim button.ana{grid-column:1/-1}
+ header nav button:not(#gece):not(.soz){flex:1;flex-direction:column;gap:4px;font-size:12px;padding:6px 1px}
+ .kart h3{font-size:26px}
+ .kart .kalp{width:44px;height:44px}
+ #son>.satir button{flex:auto}
+ #rapor svg,#genel svg{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.kart:hover,.kart:hover img,.kart .ana:hover svg{transform:none}}
+#rapor .grafik,#genel .grafik{display:block;width:100%;background:none;border:0;padding:0;cursor:zoom-in}
+#rapor .grafik:hover svg,#genel .grafik:hover svg{border-color:var(--altin)}
+#buyukGrafik svg{color-scheme:light}
+#son .kutu,#rapor,#test,#tablo{overflow-wrap:anywhere}
+#son summary{list-style:none}
+#raf .kart .kalp[aria-pressed=true]{background:var(--primary-color);color:var(--bg-color)}
+
+#raf .kart .kalp:hover{background:var(--bg-color)}
+#okuma aside .masal-listesi button{font-weight:500}
+#okuma aside .masal-listesi button.active{font-weight:700}
+/* Kartın kapağı ve başlığı klavyeyle de açılabilir. */
+.kart button.ac:not(.soz){display:block;padding:0;min-height:0;background:none;border:0;width:100%;font:inherit;color:inherit;text-align:left}
+.kart .kapak button.ac:focus-visible{outline-offset:-6px}
+.kart .numara{pointer-events:none}
+.kart h3 .ac:hover{text-decoration:underline;text-underline-offset:4px}
+#secenekSes{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font:14px/1.6 system-ui;margin-top:12px}
+#araMetin{background:var(--sidebar-bg);border-left:3px solid var(--altin);padding:16px;margin:15px 0;border-radius:6px}
+#eksikBolum{font:var(--font-size-base)/var(--aralik) var(--yazi);margin:10px 0 16px}
+#oynatici{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+#masalSesi{flex:1 1 240px;min-width:0;max-width:100%;height:44px}
+#sesNotu{font:14px/1.5 system-ui;color:var(--soluk);padding:10px 0}
+#baglam{border-left:3px solid var(--altin);padding:10px;background:var(--bg-color)}
+#sozluk{max-height:90vh;overflow:auto}
+#anlam{white-space:pre-line}
+</style>
+</head>
+<body>
+<!-- Sayfadaki bütün ayraçlar bu tek motifi kullanır. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="kilim" viewBox="0 0 300 28"><path d="M1 14h113l7-7 7 7-7 7-7-7m72 0  -7-7-7 7 7 7 7-7h113M128 14h10l12-12 12 12h10M138 14l12 12 12-12"/><path d="M144 14l6-6 6 6-6 6zM106 14l-4-4-4 4 4 4zM194 14l4-4 4 4-4 4z" fill="currentColor"/></symbol>
+</svg>
+    
+    <div id="progressBar"></div>
+
+    <header>
+<h1><button onclick="kutuphane()"><svg class="logo" aria-hidden="true" viewBox="0 0 52 44" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M26 37Q16 29 6 30L5 9Q17 9 26 19Q35 9 47 9L46 30Q36 29 26 37V19M2 14V34Q14 33 26 40Q38 33 50 34V14"/><path d="M26 1Q26 8 19 8Q26 8 26 15Q26 8 33 8Q26 8 26 1Z" fill="#b4955a" stroke="#b4955a"/><path d="M10 15Q17 16 22 21M10 20Q16 21 22 26M42 15Q35 16 30 21M42 20Q36 21 30 26" stroke-width="1.3"/></svg>Masal Kutusu</button></h1>
+<nav>
+<button id="rafDugme" onclick="kutuphane()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h3v16h-3zM16 5l3-1 4 15-3 1z"/></svg>Kütüphane</button>
+<button id="kiyasDugme" onclick="kiyasAc()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16V9h3v7zm6 0V3h3v13zm6 0v-5h3v5z"/></svg>Karşılaştır</button>
+<button onclick="bul('ayar').showModal()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11M7 4h4v4H7zM13 10h4v4h-4zM6 16h4v4H6z"/></svg>Ayarlar</button>
+<button onclick="geceModuGecis()" id="gece" aria-label="Gece modu"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z"/></svg></button>
+</nav>
+</header>
+<section id="raf">
+<div class="baslik"><div class="etiket">Türk masalları derlemesi</div><h2>Masal kütüphanesi</h2><svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></div>
+
+<button id="devam" hidden></button>
+<div id="secim"><select id="durum" aria-label="Okuma durumu" onchange="masallariFiltrele()"><option value="hepsi">Tüm masallar</option><option value="favori">Favorilerim</option><option value="gecmis">Okuma geçmişi</option><option value="bitti">Okunanlar</option><option value="yeni">Henüz okunmayanlar</option></select><button class="ana" onclick="rastgeleMasalSec()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3Q9 12 1 13q8 1 8 9 1-8 9-9Q10 12 9 3ZM18 1q0 5-4 5 4 0 4 5 0-5 5-5-5 0-5-5Z"/></svg>Bana bir masal seç</button></div>
+<div class="satir" style="margin-bottom:20px"><small id="sayac" aria-live="polite"></small><button id="sil" onclick="gecmisiSil()">Geçmişi temizle</button></div>
+<div id="kartlar"></div>
+</section>
+<section id="kiyas" hidden>
+<button onclick="kutuphane()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Kütüphaneye dön</button>
+<div class="baslik"><h2>Masalları karşılaştır</h2><svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></div>
+<div class="arac"><select aria-label="İlk masal" id="sol" onchange="karsilastir()"></select><select aria-label="İkinci masal" id="sag" onchange="karsilastir()"></select></div>
+<div id="tablo" aria-live="polite"></div>
+<h3>Sekiz masalda kelime sayısı</h3>
+<div id="genel"></div>
+<p>Keloğlan ve Sihirli Tas, Üç Turunçlar’dan 31 kelime daha uzun. Tekrar sayılarını karşılaştırırken metnin uzunluğunu da hesaba katmak gerekiyor.</p>
+<small>Google Colab · Noktalama işaretleri cümle sınırı olarak alındı. Çekim ekleri korundu. Okuma süresi dakikada 150 kelime varsayımıyla hesaplandı.</small>
+</section>
+<dialog id="ayar" aria-labelledby="ayarBaslik">
+<div class="satir"><h3 id="ayarBaslik">Okuma ayarları</h3><button onclick="bul('ayar').close()">Kapat</button></div>
+<div class="arac">Yazı boyutu <button id="azalt" aria-label="Yazıyı küçült" onclick="degistirMetinBoyutu(-2)">A−</button><span id="boy" aria-live="polite"></span><button id="artir" aria-label="Yazıyı büyüt" onclick="degistirMetinBoyutu(2)">A+</button></div>
+<label>Tema <select id="tema" oninput="ayarDegis()" onchange="ayarDegis()"><option value="">Kâğıt</option><option value="sepya">Sepya</option><option value="dark-mode">Gece</option></select></label>
+<label>Yazı tipi <select id="yazi" oninput="ayarDegis()" onchange="ayarDegis()"><option>Georgia</option><option>Arial</option><option>Verdana</option></select></label>
+<label>Satır aralığı <select id="aralik" oninput="ayarDegis()" onchange="ayarDegis()"><option>1.5</option><option>1.8</option><option>2.1</option></select></label>
+<div class="etiket">Önizleme</div>
+<p id="onizleme">Bir varmış, bir yokmuş. Evvel zaman içinde, kalbur saman içinde…</p>
+<div class="arac"><button onclick="ayarlariSifirla()">Ayarları sıfırla</button>
+<button class="ana" onclick="bul('ayar').close()">Tamam</button></div>
+<button onclick="tamEkran()">Tam ekranı aç / kapat</button>
+</dialog>
+<dialog id="buyut" aria-label="Büyütülmüş grafik">
+<button onclick="bul('buyut').close()">Kapat</button>
+<div id="buyukGrafik" tabindex="0"></div>
+</dialog>
+<dialog id="sozluk"><div class="satir"><h3>Masal sözlüğü</h3><button onclick="bul('sozluk').close()">Kapat</button></div>
+<form class="arac" onsubmit="event.preventDefault();kelimeAnlaminiGetir(bul('kelime').value)"><input id="kelime" aria-label="Aranacak kelime" maxlength="45"><button class="ana">Ara</button></form>
+<p id="baglam" hidden></p><p id="anlam" aria-live="polite"></p><a id="kaynak" target="_blank" rel="noopener">Vikisözlük’te aç ↗</a>
+</dialog>
+<div class="layout" id="okuma" hidden>
+        <aside><div id="listeFiltre">
+            <input type="text" id="aramaKutusu" class="arama-kutusu" placeholder="Masal ara..." aria-label="Masal ara" oninput="masallariFiltrele()">
+            
+            <select aria-label="Tür" id="kategoriFiltresi" class="filtre-kutusu" onchange="masallariFiltrele()">
+                <option value="Tümü">Tüm Türler</option>
+                <option value="Anadolu Masalı">Anadolu Masalı</option>
+                <option value="Saray Masalı">Saray Masalı</option>
+                <option value="Hayvan Masalı">Hayvan Masalı</option>
+                <option value="Olağanüstü Masal">Olağanüstü Masal</option>
+                <option value="Güldürücü Masal">Güldürücü Masal</option>
+                <option value="Kahramanlık Masalı">Kahramanlık Masalı</option>
+            </select>
+
+            </div><div class="masal-listesi-baslik">İçindekiler</div>
+            <ul class="masal-listesi" id="masalListesi">
+                <li data-isim="keloğlan ve sihirli tas" data-tur="Anadolu Masalı"><button class="nav-btn active" onclick="masalGoster(1)">Keloğlan ve Sihirli Tas</button></li>
+                <li data-isim="billur köşk" data-tur="Saray Masalı"><button class="nav-btn" onclick="masalGoster(2)">Billur Köşk</button></li>
+                <li data-isim="nardaniye hanım" data-tur="Anadolu Masalı"><button class="nav-btn" onclick="masalGoster(3)">Nardaniye Hanım</button></li>
+                <li data-isim="tembel ahmet" data-tur="Güldürücü Masal"><button class="nav-btn" onclick="masalGoster(4)">Tembel Ahmet</button></li>
+                <li data-isim="yedi başlı ejderha" data-tur="Kahramanlık Masalı"><button class="nav-btn" onclick="masalGoster(5)">Yedi Başlı Ejderha</button></li>
+                <li data-isim="sabır taşı" data-tur="Anadolu Masalı"><button class="nav-btn" onclick="masalGoster(6)">Sabır Taşı</button></li>
+                <li data-isim="üç turunçlar" data-tur="Olağanüstü Masal"><button class="nav-btn" onclick="masalGoster(7)">Üç Turunçlar</button></li>
+                <li data-isim="altın bülbül" data-tur="Hayvan Masalı"><button class="nav-btn" onclick="masalGoster(8)">Altın Bülbül</button></li>
+            </ul>
+        </aside>
+
+        <main><nav class="arac"><button onclick="kutuphane()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Kütüphane</button><button id="dinle" onclick="seslendir()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16V11a9 9 0 0 1 18 0v5M3 12h4v8H5a2 2 0 0 1-2-2zm18 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span id="sesEtiket">Dinle</span></button><button id="fav" onclick="favoriyeEkle(aktif)"></button><button onclick="kelimeAnlaminiGetir(ekler[aktif-1][2])"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 9l4 1M15 10l4-1"/></svg>Sözlük</button><button id="eksi" aria-label="Metni küçült" onclick="degistirMetinBoyutu(-2)">A−</button><button id="arti" aria-label="Metni büyüt" onclick="degistirMetinBoyutu(2)">A+</button></nav>
+<div id="secenekSes" hidden>
+ <span id="bilgiSes"></span>
+</div>
+<div id="araMetin" hidden aria-live="polite">
+ <strong id="araBaslik"></strong><p id="eksikBolum"></p>
+ <button id="devamSes" class="ana" onclick="sonKayit()">Son bölümü dinle</button>
+ <button onclick="dinlemeyiBitir()">Kapat</button>
+</div>
+<div id="oynatici" hidden>
+ <audio id="masalSesi" controls preload="none" aria-label="Masal kaydı"></audio>
+ <button onclick="dinlemeyiBitir()">Durdur</button>
+</div>
+<div id="sesNotu" role="status" hidden></div>
+            <!-- MASAL 1 -->
+            <article data-bolum="Masal 01" id="masal-1" class="masal-icerik active">
+                <h2>Keloğlan ve Sihirli Tas</h2>
+                <div class="masal-meta">Tür: Anadolu Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="keloglan.jpg" alt="Keloğlan ve Sihirli Tas" class="masal-gorsel">
+                <p>Bir varmış, bir yokmuş. Evvel zaman içinde, kalbur saman içinde, develer tellal iken, pireler berber iken uzak mı uzak bir köyde yaşlı bir kadınla Keloğlan adında bir oğlu yaşarmış. Keloğlan'ın başı kelmiş ama aklı pek yamanmış; gelgelelim tembelliği her şeyin önüne geçermiş.</p>
+                <p>Günlerden bir gün annesi çok hastalanmış. Evde yiyecek bir lokma ekmek bile kalmamış. Keloğlan mecburen yerinden kalkıp ormana odun toplamaya gitmiş. Odun keserken baltası bir kayaya çarpmış ve kayanın altından parıl parıl parlayan eski bir tas yuvarlanarak ayaklarının dibine düşmüş. Tası eline alıp tozunu silmek için ovduğunda tasın içinden dumanlar yükselmiş ve kocaman bir cin ortaya çıkmış.</p>
+                <blockquote>"Dile benden ne dilersen ey Keloğlan! İster saray, ister altın, söyle hemen yapayım!" diye gürlemiş cin.</blockquote>
+                <p>Keloğlan önce korkmuş ama sonra açlık aklına gelince, "Bana <button class="soz" onclick="kelimeAnlaminiGetir('mükellef')">mükellef</button> bir sofra kur, anam da yesin, ben de yiyeyim!" demiş. Göz açıp kapayıncaya kadar sofra kurulmuş. Keloğlan tası alıp eve koşmuş. Annesini iyileştirmiş, köydeki yoksullara da gizli gizli yardım etmeye başlamış. Sihirli tas sayesinde kimse aç kalmamış.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 2 -->
+            <article data-bolum="Masal 02" id="masal-2" class="masal-icerik">
+                <h2>Billur Köşk</h2>
+                <div class="masal-meta">Tür: Saray Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="billur-kosk.jpg" alt="Billur Köşk" class="masal-gorsel">
+                <p>Çok eski zamanlarda, uçsuz bucaksız dağların ardında, bulutların hemen altında sırça bir köşk varmış. Bu köşke Billur Köşk derlermiş. Köşkün her tarafı kristallerden, camlardan yapılmış; güneş vurduğunda gökkuşağı gibi yedi renk parlarmış.</p>
+                <p>Ülkenin padişahının küçük oğlu, bir gece rüyasında Billur Köşk'ü ve o sultanı görmüş. Uyanır uyanmaz yollara düşmeye karar vermiş. Babası gitmemesi için çok yalvarmış ama <button class="soz" onclick="kelimeAnlaminiGetir('şehzade')">şehzade</button> dinlememiş. Kaf Dağı'nın eteklerine vardığında devlerle karşılaşmış. Zekasını kullanarak devleri birbirine düşürmüş ve yola devam etmiş.</p>
+                <p>Sonunda Billur Köşk'e ulaşmış. Sultan, onun cesaretini test etmek için ona zor bilmeceler sormuş. Şehzade, yolda karşılaştığı dervişin verdiği öğütleri hatırlayarak bilmeceleri bir bir çözmüş.</p>
+                <blockquote>"Aklın kılıcından keskindir ey şehzade, bu köşkün kapıları sana sonsuza dek açıktır!" demiş Sultan.</blockquote>
+                <p>Sultan onun zekasına ve cesaretine hayran kalmış. Kırk gün kırk gece süren bir düğünle evlenmişler ve Billur Köşk'te sonsuza dek mutlu yaşamışlar.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 3 -->
+            <article data-bolum="Masal 03" id="masal-3" class="masal-icerik">
+                <h2>Nardaniye Hanım</h2>
+                <div class="masal-meta">Tür: Anadolu Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="nardaniye.jpg" alt="Nardaniye Hanım" class="masal-gorsel">
+                <p>Vaktiyle bir padişahın Nardaniye adında, nar gibi kırmızı yanaklı, incecik boylu bir kızı varmış. Nardaniye Hanım o kadar güzel ve iyi kalpliymiş ki bütün saray halkı onu el üstünde tutarmış. Fakat annesi ölünce padişahın evlendiği yeni <button class="soz" onclick="kelimeAnlaminiGetir('kraliçe')">kraliçe</button>, Nardaniye'yi fena halde kıskanırmış.</p>
+                <blockquote>Kraliçe sihirli aynasına her sabah, "Söyle bana ey ayna, benden güzeli var mı bu dünyada?" diye sorar, ayna da hep "Nardaniye Hanım senden güzel" dermiş.</blockquote>
+                <p>Öfkesinden deliye dönen kraliçe, avcıyı çağırıp Nardaniye'yi ormana götürmesini emretmiş. Avcı kıza kıyamamış, onu ormanın derinliklerine bırakıp dönmüş. Nardaniye günlerce aç susuz yürümüş, sonunda kırk haramilerin saklandığı bir mağara bulmuş. Haramiler bu güzel kızı görünce onu çok sevmiş.</p>
+                <p>Fakat zalim kraliçe kızın yaşadığını öğrenince kılık değiştirip Nardaniye'ye zehirli bir elma satmış. Kız elmayı ısırır ısırmaz uykuya dalmış. Haramiler onu camdan bir tabuta koyup dağın zirvesine bırakmışlar. Yıllar sonra oradan geçen komşu ülkenin şehzadesi tabutu taşırken askerlerden biri tökezlemiş, sarsıntıyla zehirli lokma dışarı fırlamış ve kız uyanmış.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 4 -->
+            <article data-bolum="Masal 04" id="masal-4" class="masal-icerik">
+                <h2>Tembel Ahmet</h2>
+                <div class="masal-meta">Tür: Güldürücü Masal • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="tembel-ahmet.jpg" alt="Tembel Ahmet" class="masal-gorsel">
+                <p>Zamanın birinde, bir köyde Tembel Ahmet adında bir oğlan yaşarmış. Ahmet o kadar tembelmiş ki, güneş doğduktan batana kadar yerinden kalkmaz, annesi ona yemek yedirirken bile çiğnemekten yorulup uyuyakalırmış. Annesi, "Oğlum kalk bir işin ucundan tut" dedikçe, Ahmet "Off ana" der, yattığı yerden dönermiş.</p>
+                <p>Bir gün annesinin canına tak etmiş ve Ahmet'i kapı dışarı etmiş. Ahmet oflaya puflaya yürümüş, köyün dışındaki büyük çınar ağacının altına yatmış. "Ağzıma düş armut" diye beklerken, ağacın dalından parıl parıl parlayan altın bir kuş <button class="soz" onclick="kelimeAnlaminiGetir('tüy')">tüyü</button> düşmüş. Tüyü aldığı anda gaipten bir ses duyulmuş:</p>
+                <blockquote>"Ey Tembel Ahmet! Bu tüyle ne dilersen gerçek olacak ama unutma, sadece üç dilek hakkın var ve akılsızca dilenen dilek felaket getirir."</blockquote>
+                <p>Ahmet önce sonsuz yemek, sonra yumuşacık bir yatak dilemiş. Ama yalnızlıktan canı çok sıkılmış. Üçüncü dileğinde, aklının başına gelmesini ve çalışkan biri olmayı dilemiş. Bir anda içini büyük bir çalışma hevesi kaplamış. Köye dönmüş ve köyün en çalışkan genci olmuş.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 5 -->
+            <article data-bolum="Masal 05" id="masal-5" class="masal-icerik">
+                <h2>Yedi Başlı Ejderha</h2>
+                <div class="masal-meta">Tür: Kahramanlık Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="ejderha.jpg" alt="Yedi Başlı Ejderha" class="masal-gorsel">
+                <p>Bir ülkenin tek su kaynağı, büyük bir dağın ardındaki pınarmış. Ancak bu pınarın başını yedi başlı korkunç bir ejderha tutmuş. Ejderha suyu serbest bırakmak için her ay köyden bir <button class="soz" onclick="kelimeAnlaminiGetir('kurban')">kurban</button> istermiş. Köylüler çaresizlik içinde her ay kura çeker, kurbanı ağlayarak ejderhaya yollarlarmış.</p>
+                <p>Köyün yiğit ve akıllı genci Ali, bu zulme son vermeye yemin etmiş. Demirci ustasına gidip yedi gün yedi gece dövülmüş, çok keskin bir kılıç yaptırmış. Ejderhanın mağarasına vardığında, canavar alevler saçarak üzerine atılmış. Ali kıvrak hareketlerle ejderhanın başlarını kesmiş ama yerine yenileri çıkmış.</p>
+                <blockquote>O an dedesinin sözü kulaklarında yankılanmış: "Yiğidim, ejderhanın başı zehir, kalbi ise taştır. Gücü başında değil, göğsündeki parlayan kızıl puldadır!"</blockquote>
+                <p>Ali kılıcını ejderhanın boynuna değil, göğsüne doğru saplamış. Canavar korkunç bir çığlık atarak taş kesilmiş. Sular coşkuyla akmaya başlamış. Ali köye döndüğünde halk onu omuzlarında taşımış ve ülke sonsuza dek ejderha korkusu olmadan huzur içinde yaşamış.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 6 -->
+            <article data-bolum="Masal 06" id="masal-6" class="masal-icerik">
+                <h2>Sabır Taşı</h2>
+                <div class="masal-meta">Tür: Anadolu Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="sabir-tasi.jpg" alt="Sabır Taşı" class="masal-gorsel">
+                <p>Büyük bir konakta, yapayalnız yaşayan, dertlerini kimseye anlatamayan genç ve güzel bir kız varmış. Kızın hayatı dışarıdan mükemmel görünse de içeride büyük acılar çekiyormuş. Babası onu zalim bir üvey anneyle baş başa bırakıp uzun bir yolculuğa çıkmış. Kızcağız her gün eziyet görür ama şikayet etmezmiş.</p>
+                <p>Bir gün pazara giden hizmetçisine, "Bana bir sabır taşı ile bir sabır bıçağı al" demiş. Hizmetçi taşı ve bıçağı getirmiş. Kız her gece odasına kapanır, sabır taşını önüne koyar ve bütün yaşadığı <button class="soz" onclick="kelimeAnlaminiGetir('zulüm')">zulmü</button>, haksızlığı ağlayarak taşa anlatırmış. Sonra sabır bıçağını taşa saplayıp şöyle dermiş:</p>
+                <blockquote>"Ben mi dayanayım, yoksa sen mi dayanaksın ey taş? İnsanın kalbi çatlar da dile gelmez, senin taş bağrın bu derde nasıl dayansın?"</blockquote>
+                <p>Günler ayları kovalamış. Bir gece sabır taşı kızın derdine dayanamayıp ortadan ikiye çatlamış. O sırada kapının arkasından olanları dinleyen babası, kızının ne büyük acılar çektiğini anlamış. Zalim üvey anneyi evden kovmuş, kızıyla birlikte mutlu ve huzurlu bir hayata başlamışlar.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 7 -->
+            <article data-bolum="Masal 07" id="masal-7" class="masal-icerik">
+                <h2>Üç Turunçlar</h2>
+                <div class="masal-meta">Tür: Olağanüstü Masal • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="uc-turunclar.jpg" alt="Üç Turunçlar" class="masal-gorsel">
+                <p>Padişahın evlilik çağına gelmiş oğlu hiçbir kızı beğenmiyor, evlenmek istemiyormuş. Bir gün ormanda avlanırken yaşlı bir periye denk gelmiş. Peri şehzadeye pırıl pırıl parlayan üç <button class="soz" onclick="kelimeAnlaminiGetir('turunç')">turunç</button> vermiş.</p>
+                <blockquote>"Al bunları yiğidim," demiş peri, "Ama sakın ola ki bir yudum suyun olmadığı kurak bir yerde bunları kesme. Yoksa ömrün boyunca pişmanlık ateşiyle yanarsın."</blockquote>
+                <p>Şehzade yola koyulmuş. Çölün ortasındayken meraktan dayanamayıp turunçlardan birini kesmiş. İçinden ayın on dördü gibi güzel bir kız çıkmış ve "Su!" diye inleyerek susuzluktan ölmüş. İkinci turunçta da aynı acı sonu yaşamış. Şehzade artık çok dikkatliymiş.</p>
+                <p>Son turuncu büyük bir pınarın başına geldiğinde kesmiş. İçinden çıkan dünya güzeli kıza hemen pınardan su içirmiş. Kız canlanmış, ona gülümsemiş. Şehzade kızı alıp saraya götürmüş. Yolda kötü kalpli bir cadı kıza tuzak kursa da, büyü bozularak kız eski haline dönmüş ve şehzadesine kavuşmuş.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+
+            <!-- MASAL 8 -->
+            <article data-bolum="Masal 08" id="masal-8" class="masal-icerik">
+                <h2>Altın Bülbül</h2>
+                <div class="masal-meta">Tür: Hayvan Masalı • Okuma Süresi: ~2 dk</div>
+                <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>
+                <img src="altin-bulbul.jpg" alt="Altın Bülbül" class="masal-gorsel">
+                <p>Padişahın sarayının bahçesinde sadece altından elmalar veren sihirli bir ağaç varmış. Ancak son zamanlarda her gece bu elmalardan biri kayboluyormuş. Küçük şehzade uyumamak için gözlerine tuz basmış ve gece yarısı elmayı çalanın ışıl ışıl parlayan bir Altın Bülbül olduğunu görmüş.</p>
+                <p>Şehzade okunu atmış ama sadece bülbülün altın bir tüyünü düşürebilmiş. Padişah bu tüyü görünce bülbülü canlı istemiş. Şehzade yollara düşmüş. Ormanda karşılaştığı konuşan bir kurda yardım etmiş. Kurt, <button class="soz" onclick="kelimeAnlaminiGetir('vefa')">vefa</button> borcunu ödemek için ona rehberlik etmiş.</p>
+                <blockquote>"Gideceğin yol çetindir şehzadem," demiş Kurt, "Gözünü dört aç, devlerin sarayına girdiğinde ne altın ata ne de zümrüt kafese dokun, sadece bülbülü al ve çık!"</blockquote>
+                <p>Şehzade kurdun aklı sayesinde sadece Altın Bülbül'ü değil, dünyanın en güzel prensesini de alıp ülkesine dönmüş. Kıskanç abileri yolda ona tuzak kursalar da kurt onu yine kurtarmış. Saraya dönen şehzade prensesle kırk gün kırk gece süren bir düğün yapmış.</p>
+            <svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg></article>
+        <div id="son">
+<div class="satir"><button id="okundu" onclick="isaretle()"></button><button onclick="kiyasAc(aktif)"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16V9h3v7zm6 0V3h3v13zm6 0v-5h3v5z"/></svg>Masalı karşılaştır</button></div>
+<section class="kutu"><h3>Masaldan çıkarılacak ders</h3><p id="ders"></p></section>
+<details id="sinav"><summary>Masalı ne kadar hatırlıyorsun?</summary><div id="test" aria-live="polite"></div></details>
+<details id="analiz"><summary>Masalın dilini keşfet</summary><div id="rapor"></div></details>
+<nav class="satir"><button id="once" onclick="komsuMasal(-1)"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Önceki</button><button onclick="kutuphane()"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h3v16h-3zM16 5l3-1 4 15-3 1z"/></svg>Kütüphane</button><button id="sonra" onclick="komsuMasal(1)">Sonraki<svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></nav>
+</div></main></div>
+<footer><svg class="motif" viewBox="0 0 300 28" aria-hidden="true" fill="none" stroke="currentColor"><use href="#kilim"/></svg>Masal Kutusu &nbsp; · &nbsp; Ozan Ali Bugaoğlu <span id="uyari"></span></footer>
+<script type="application/json" id="colabVerisi">
+{
+  "masallar": [
+    {
+      "ad": "Keloğlan ve Sihirli Tas",
+      "n": 162,
+      "fark": 132,
+      "c": 17,
+      "ort": 9.5,
+      "sik": [
+        [
+          "keloğlan",
+          5
+        ],
+        [
+          "içinde",
+          2
+        ],
+        [
+          "iken",
+          2
+        ],
+        [
+          "uzak",
+          2
+        ],
+        [
+          "kalmamış",
+          2
+        ],
+        [
+          "odun",
+          2
+        ],
+        [
+          "parıl",
+          2
+        ],
+        [
+          "tas",
+          2
+        ],
+        [
+          "tası",
+          2
+        ],
+        [
+          "alıp",
+          2
+        ]
+      ],
+      "anahtar": [
+        "keloğlan",
+        "cin",
+        "gizli",
+        "iken",
+        "ister"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">keloğlan</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">5</text><text x=\"16\" y=\"65\">içinde</text><rect x=\"225\" y=\"52\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"65\">2</text><text x=\"16\" y=\"100\">iken</text><rect x=\"225\" y=\"87\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"100\">2</text><text x=\"16\" y=\"135\">uzak</text><rect x=\"225\" y=\"122\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"135\">2</text><text x=\"16\" y=\"170\">kalmamış</text><rect x=\"225\" y=\"157\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"170\">2</text><text x=\"16\" y=\"205\">odun</text><rect x=\"225\" y=\"192\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"205\">2</text><text x=\"16\" y=\"240\">parıl</text><rect x=\"225\" y=\"227\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"240\">2</text><text x=\"16\" y=\"275\">tas</text><rect x=\"225\" y=\"262\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"275\">2</text><text x=\"16\" y=\"310\">tası</text><rect x=\"225\" y=\"297\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"310\">2</text><text x=\"16\" y=\"345\">alıp</text><rect x=\"225\" y=\"332\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"27\" y=\"235\" font-family=\"monospace\" font-size=\"104\" fill=\"#8a2a2a\">keloğlan</text><text x=\"343\" y=\"78\" font-family=\"monospace\" font-size=\"73\" fill=\"#365954\">içinde</text><text x=\"49\" y=\"125\" font-family=\"monospace\" font-size=\"73\" fill=\"#59402d\">iken</text><text x=\"438\" y=\"165\" font-family=\"monospace\" font-size=\"73\" fill=\"#8a2a2a\">uzak</text><text x=\"110\" y=\"54\" font-family=\"monospace\" font-size=\"49\" fill=\"#365954\">kalmamış</text><text x=\"225\" y=\"108\" font-family=\"monospace\" font-size=\"49\" fill=\"#59402d\">odun</text><text x=\"446\" y=\"102\" font-family=\"monospace\" font-size=\"39\" fill=\"#8a2a2a\">parıl</text><text x=\"520\" y=\"256\" font-family=\"monospace\" font-size=\"39\" fill=\"#365954\">tas</text><text x=\"292\" y=\"137\" font-family=\"monospace\" font-size=\"39\" fill=\"#59402d\">tası</text><text x=\"7\" y=\"44\" font-family=\"monospace\" font-size=\"39\" fill=\"#8a2a2a\">alıp</text><text x=\"358\" y=\"253\" font-family=\"monospace\" font-size=\"39\" fill=\"#365954\">cin</text><text x=\"42\" y=\"252\" font-family=\"monospace\" font-size=\"39\" fill=\"#59402d\">ister</text><text x=\"160\" y=\"253\" font-family=\"monospace\" font-size=\"39\" fill=\"#8a2a2a\">sofra</text><text x=\"52\" y=\"146\" font-family=\"monospace\" font-size=\"36\" fill=\"#365954\">gizli</text><text x=\"192\" y=\"144\" font-family=\"monospace\" font-size=\"26\" fill=\"#59402d\">varmış</text><text x=\"521\" y=\"189\" font-family=\"monospace\" font-size=\"26\" fill=\"#8a2a2a\">yokmuş</text><text x=\"433\" y=\"243\" font-family=\"monospace\" font-size=\"26\" fill=\"#365954\">evvel</text><text x=\"156\" y=\"74\" font-family=\"monospace\" font-size=\"26\" fill=\"#59402d\">zaman</text><text x=\"521\" y=\"218\" font-family=\"monospace\" font-size=\"26\" fill=\"#8a2a2a\">kalbur</text><text x=\"365\" y=\"111\" font-family=\"monospace\" font-size=\"26\" fill=\"#365954\">saman</text><text x=\"191\" y=\"152\" font-family=\"monospace\" font-size=\"18\" fill=\"#59402d\">develer</text><text x=\"224\" y=\"117\" font-family=\"monospace\" font-size=\"18\" fill=\"#8a2a2a\">tellal</text><text x=\"378\" y=\"143\" font-family=\"monospace\" font-size=\"14\" fill=\"#365954\">pireler</text><text x=\"468\" y=\"17\" font-family=\"monospace\" font-size=\"14\" fill=\"#59402d\">berber</text></svg>",
+      "yorum": "“İçinde” ve “iken” ikişer kez geçiyor. Dört kullanımın da açılış tekerlemesinde toplanması, masalın başındaki ritmin kelime listesine nasıl yansıdığını gösteriyor.",
+      "sure": 65
+    },
+    {
+      "ad": "Billur Köşk",
+      "n": 135,
+      "fark": 111,
+      "c": 15,
+      "ort": 9.0,
+      "sik": [
+        [
+          "billur",
+          4
+        ],
+        [
+          "şehzade",
+          3
+        ],
+        [
+          "sultan",
+          3
+        ],
+        [
+          "köşk",
+          2
+        ],
+        [
+          "köşkün",
+          2
+        ],
+        [
+          "gece",
+          2
+        ],
+        [
+          "onun",
+          2
+        ],
+        [
+          "sonsuza",
+          2
+        ],
+        [
+          "dek",
+          2
+        ],
+        [
+          "kırk",
+          2
+        ]
+      ],
+      "anahtar": [
+        "billur",
+        "sultan",
+        "şehzade",
+        "köşk",
+        "köşkün"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">billur</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">4</text><text x=\"16\" y=\"65\">şehzade</text><rect x=\"225\" y=\"52\" width=\"248\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"483\" y=\"65\">3</text><text x=\"16\" y=\"100\">sultan</text><rect x=\"225\" y=\"87\" width=\"248\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"483\" y=\"100\">3</text><text x=\"16\" y=\"135\">köşk</text><rect x=\"225\" y=\"122\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"135\">2</text><text x=\"16\" y=\"170\">köşkün</text><rect x=\"225\" y=\"157\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"170\">2</text><text x=\"16\" y=\"205\">gece</text><rect x=\"225\" y=\"192\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"205\">2</text><text x=\"16\" y=\"240\">onun</text><rect x=\"225\" y=\"227\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"240\">2</text><text x=\"16\" y=\"275\">sonsuza</text><rect x=\"225\" y=\"262\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"275\">2</text><text x=\"16\" y=\"310\">dek</text><rect x=\"225\" y=\"297\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"310\">2</text><text x=\"16\" y=\"345\">kırk</text><rect x=\"225\" y=\"332\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"106\" y=\"260\" font-family=\"monospace\" font-size=\"131\" fill=\"#8a2a2a\">billur</text><text x=\"32\" y=\"118\" font-family=\"monospace\" font-size=\"115\" fill=\"#365954\">şehzade</text><text x=\"390\" y=\"155\" font-family=\"monospace\" font-size=\"62\" fill=\"#59402d\">sultan</text><text x=\"3\" y=\"233\" font-family=\"monospace\" font-size=\"45\" fill=\"#8a2a2a\">köşk</text><text x=\"152\" y=\"125\" font-family=\"monospace\" font-size=\"33\" fill=\"#365954\">köşkün</text><text x=\"32\" y=\"189\" font-family=\"monospace\" font-size=\"33\" fill=\"#59402d\">gece</text><text x=\"516\" y=\"91\" font-family=\"monospace\" font-size=\"33\" fill=\"#8a2a2a\">onun</text><text x=\"14\" y=\"37\" font-family=\"monospace\" font-size=\"33\" fill=\"#365954\">sonsuza</text><text x=\"295\" y=\"128\" font-family=\"monospace\" font-size=\"33\" fill=\"#59402d\">dek</text><text x=\"519\" y=\"38\" font-family=\"monospace\" font-size=\"33\" fill=\"#8a2a2a\">kırk</text><text x=\"311\" y=\"177\" font-family=\"monospace\" font-size=\"25\" fill=\"#365954\">eski</text><text x=\"271\" y=\"28\" font-family=\"monospace\" font-size=\"25\" fill=\"#59402d\">zamanlarda</text><text x=\"531\" y=\"246\" font-family=\"monospace\" font-size=\"25\" fill=\"#8a2a2a\">uçsuz</text><text x=\"5\" y=\"155\" font-family=\"monospace\" font-size=\"22\" fill=\"#365954\">bucaksız</text><text x=\"516\" y=\"52\" font-family=\"monospace\" font-size=\"20\" fill=\"#59402d\">dağların</text><text x=\"530\" y=\"210\" font-family=\"monospace\" font-size=\"20\" fill=\"#8a2a2a\">ardında</text><text x=\"249\" y=\"249\" font-family=\"monospace\" font-size=\"18\" fill=\"#365954\">bulutların</text><text x=\"164\" y=\"249\" font-family=\"monospace\" font-size=\"18\" fill=\"#59402d\">altında</text><text x=\"80\" y=\"127\" font-family=\"monospace\" font-size=\"18\" fill=\"#8a2a2a\">sırça</text><text x=\"143\" y=\"154\" font-family=\"monospace\" font-size=\"18\" fill=\"#365954\">varmış</text><text x=\"559\" y=\"101\" font-family=\"monospace\" font-size=\"18\" fill=\"#59402d\">köşke</text><text x=\"192\" y=\"19\" font-family=\"monospace\" font-size=\"14\" fill=\"#8a2a2a\">derlermiş</text><text x=\"236\" y=\"190\" font-family=\"monospace\" font-size=\"14\" fill=\"#365954\">tarafı</text><text x=\"403\" y=\"247\" font-family=\"monospace\" font-size=\"14\" fill=\"#59402d\">kristallerden</text></svg>",
+      "yorum": "“Billur” dört kez geçiyor. Köşkün adı hem ilk betimlemede hem de yolculuğun sonunda karşımıza çıkıyor. “Köşk” ve “köşkün” ise farklı yazıldıkları için listede ayrı duruyor.",
+      "sure": 54
+    },
+    {
+      "ad": "Nardaniye Hanım",
+      "n": 152,
+      "fark": 126,
+      "c": 13,
+      "ort": 11.7,
+      "sik": [
+        [
+          "nardaniye",
+          4
+        ],
+        [
+          "kraliçe",
+          4
+        ],
+        [
+          "güzel",
+          3
+        ],
+        [
+          "padişahın",
+          2
+        ],
+        [
+          "kızı",
+          2
+        ],
+        [
+          "hanım",
+          2
+        ],
+        [
+          "fakat",
+          2
+        ],
+        [
+          "nardaniye'yi",
+          2
+        ],
+        [
+          "ayna",
+          2
+        ],
+        [
+          "haramiler",
+          2
+        ]
+      ],
+      "anahtar": [
+        "kraliçe",
+        "nardaniye",
+        "ayna",
+        "fakat",
+        "hanım"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">nardaniye</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">4</text><text x=\"16\" y=\"65\">kraliçe</text><rect x=\"225\" y=\"52\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"65\">4</text><text x=\"16\" y=\"100\">güzel</text><rect x=\"225\" y=\"87\" width=\"248\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"483\" y=\"100\">3</text><text x=\"16\" y=\"135\">padişahın</text><rect x=\"225\" y=\"122\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"135\">2</text><text x=\"16\" y=\"170\">kızı</text><rect x=\"225\" y=\"157\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"170\">2</text><text x=\"16\" y=\"205\">hanım</text><rect x=\"225\" y=\"192\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"205\">2</text><text x=\"16\" y=\"240\">fakat</text><rect x=\"225\" y=\"227\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"240\">2</text><text x=\"16\" y=\"275\">nardaniye'yi</text><rect x=\"225\" y=\"262\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"275\">2</text><text x=\"16\" y=\"310\">ayna</text><rect x=\"225\" y=\"297\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"310\">2</text><text x=\"16\" y=\"345\">haramiler</text><rect x=\"225\" y=\"332\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"5\" y=\"208\" font-family=\"monospace\" font-size=\"113\" fill=\"#8a2a2a\">nardaniye</text><text x=\"9\" y=\"90\" font-family=\"monospace\" font-size=\"87\" fill=\"#365954\">kraliçe</text><text x=\"371\" y=\"88\" font-family=\"monospace\" font-size=\"76\" fill=\"#59402d\">güzel</text><text x=\"141\" y=\"245\" font-family=\"monospace\" font-size=\"61\" fill=\"#8a2a2a\">padişahın</text><text x=\"3\" y=\"248\" font-family=\"monospace\" font-size=\"57\" fill=\"#365954\">kızı</text><text x=\"22\" y=\"126\" font-family=\"monospace\" font-size=\"54\" fill=\"#59402d\">hanım</text><text x=\"455\" y=\"125\" font-family=\"monospace\" font-size=\"52\" fill=\"#8a2a2a\">fakat</text><text x=\"270\" y=\"114\" font-family=\"monospace\" font-size=\"22\" fill=\"#365954\">nardaniye'yi</text><text x=\"559\" y=\"220\" font-family=\"monospace\" font-size=\"22\" fill=\"#59402d\">ayna</text><text x=\"470\" y=\"247\" font-family=\"monospace\" font-size=\"22\" fill=\"#8a2a2a\">haramiler</text><text x=\"461\" y=\"28\" font-family=\"monospace\" font-size=\"22\" fill=\"#365954\">zehirli</text><text x=\"186\" y=\"113\" font-family=\"monospace\" font-size=\"22\" fill=\"#59402d\">kız</text><text x=\"194\" y=\"87\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">vaktiyle</text><text x=\"67\" y=\"19\" font-family=\"monospace\" font-size=\"16\" fill=\"#365954\">adında</text><text x=\"179\" y=\"198\" font-family=\"monospace\" font-size=\"16\" fill=\"#59402d\">nar</text><text x=\"32\" y=\"201\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">kırmızı</text><text x=\"365\" y=\"21\" font-family=\"monospace\" font-size=\"14\" fill=\"#365954\">yanaklı</text><text x=\"274\" y=\"18\" font-family=\"monospace\" font-size=\"14\" fill=\"#59402d\">incecik</text><text x=\"477\" y=\"225\" font-family=\"monospace\" font-size=\"14\" fill=\"#8a2a2a\">boylu</text><text x=\"369\" y=\"247\" font-family=\"monospace\" font-size=\"14\" fill=\"#365954\">varmış</text><text x=\"530\" y=\"212\" font-family=\"monospace\" font-size=\"14\" fill=\"#59402d\">iyi</text><text x=\"160\" y=\"245\" font-family=\"monospace\" font-size=\"12\" fill=\"#8a2a2a\">kalpliymiş</text><text x=\"554\" y=\"196\" font-family=\"monospace\" font-size=\"12\" fill=\"#365954\">bütün</text><text x=\"101\" y=\"199\" font-family=\"monospace\" font-size=\"12\" fill=\"#59402d\">saray</text></svg>",
+      "yorum": "“Nardaniye” ve “kraliçe” dörder kez geçiyor. Aynanın cevabında iki karakterin karşı karşıya gelmesi, bu eşitliği ilginç kılıyor. “Ayna” da ayırt edici beş kelime arasında.",
+      "sure": 61
+    },
+    {
+      "ad": "Tembel Ahmet",
+      "n": 150,
+      "fark": 120,
+      "c": 13,
+      "ort": 11.5,
+      "sik": [
+        [
+          "ahmet",
+          6
+        ],
+        [
+          "tembel",
+          2
+        ],
+        [
+          "annesi",
+          2
+        ],
+        [
+          "yemek",
+          2
+        ],
+        [
+          "etmiş",
+          2
+        ],
+        [
+          "köyün",
+          2
+        ],
+        [
+          "büyük",
+          2
+        ],
+        [
+          "parıl",
+          2
+        ],
+        [
+          "tüyü",
+          2
+        ],
+        [
+          "anda",
+          2
+        ]
+      ],
+      "anahtar": [
+        "ahmet",
+        "anda",
+        "dilek",
+        "dilemiş",
+        "tembel"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">ahmet</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">6</text><text x=\"16\" y=\"65\">tembel</text><rect x=\"225\" y=\"52\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"65\">2</text><text x=\"16\" y=\"100\">annesi</text><rect x=\"225\" y=\"87\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"100\">2</text><text x=\"16\" y=\"135\">yemek</text><rect x=\"225\" y=\"122\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"135\">2</text><text x=\"16\" y=\"170\">etmiş</text><rect x=\"225\" y=\"157\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"170\">2</text><text x=\"16\" y=\"205\">köyün</text><rect x=\"225\" y=\"192\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"205\">2</text><text x=\"16\" y=\"240\">büyük</text><rect x=\"225\" y=\"227\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"240\">2</text><text x=\"16\" y=\"275\">parıl</text><rect x=\"225\" y=\"262\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"275\">2</text><text x=\"16\" y=\"310\">tüyü</text><rect x=\"225\" y=\"297\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"310\">2</text><text x=\"16\" y=\"345\">anda</text><rect x=\"225\" y=\"332\" width=\"110\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"345\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"161\" y=\"230\" font-family=\"monospace\" font-size=\"138\" fill=\"#8a2a2a\">ahmet</text><text x=\"246\" y=\"95\" font-family=\"monospace\" font-size=\"92\" fill=\"#365954\">tembel</text><text x=\"6\" y=\"103\" font-family=\"monospace\" font-size=\"70\" fill=\"#59402d\">annesi</text><text x=\"4\" y=\"157\" font-family=\"monospace\" font-size=\"55\" fill=\"#8a2a2a\">yemek</text><text x=\"3\" y=\"240\" font-family=\"monospace\" font-size=\"54\" fill=\"#365954\">etmiş</text><text x=\"450\" y=\"245\" font-family=\"monospace\" font-size=\"45\" fill=\"#59402d\">köyün</text><text x=\"291\" y=\"244\" font-family=\"monospace\" font-size=\"45\" fill=\"#8a2a2a\">büyük</text><text x=\"163\" y=\"243\" font-family=\"monospace\" font-size=\"42\" fill=\"#365954\">parıl</text><text x=\"360\" y=\"118\" font-family=\"monospace\" font-size=\"42\" fill=\"#59402d\">tüyü</text><text x=\"90\" y=\"45\" font-family=\"monospace\" font-size=\"42\" fill=\"#8a2a2a\">anda</text><text x=\"34\" y=\"190\" font-family=\"monospace\" font-size=\"42\" fill=\"#365954\">dilek</text><text x=\"270\" y=\"111\" font-family=\"monospace\" font-size=\"22\" fill=\"#59402d\">dilemiş</text><text x=\"494\" y=\"98\" font-family=\"monospace\" font-size=\"22\" fill=\"#8a2a2a\">çalışkan</text><text x=\"153\" y=\"109\" font-family=\"monospace\" font-size=\"16\" fill=\"#365954\">zamanın</text><text x=\"26\" y=\"106\" font-family=\"monospace\" font-size=\"16\" fill=\"#59402d\">birinde</text><text x=\"547\" y=\"156\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">köyde</text><text x=\"20\" y=\"30\" font-family=\"monospace\" font-size=\"16\" fill=\"#365954\">adında</text><text x=\"561\" y=\"25\" font-family=\"monospace\" font-size=\"16\" fill=\"#59402d\">oğlan</text><text x=\"47\" y=\"246\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">yaşarmış</text><text x=\"534\" y=\"116\" font-family=\"monospace\" font-size=\"15\" fill=\"#365954\">tembelmiş</text><text x=\"559\" y=\"52\" font-family=\"monospace\" font-size=\"15\" fill=\"#59402d\">güneş</text><text x=\"538\" y=\"177\" font-family=\"monospace\" font-size=\"14\" fill=\"#8a2a2a\">doğduktan</text><text x=\"195\" y=\"21\" font-family=\"monospace\" font-size=\"14\" fill=\"#365954\">batana</text><text x=\"314\" y=\"18\" font-family=\"monospace\" font-size=\"14\" fill=\"#59402d\">yerinden</text></svg>",
+      "yorum": "Ahmet’in adı altı kez geçiyor. “Tembel” baştaki hâlini anlatırken “dilek” ve “dilemiş” değişimin başladığı sahneyi hatırlatıyor. Üçü de ayırt edici kelimeler arasında.",
+      "sure": 60
+    },
+    {
+      "ad": "Yedi Başlı Ejderha",
+      "n": 141,
+      "fark": 118,
+      "c": 14,
+      "ort": 10.1,
+      "sik": [
+        [
+          "ali",
+          4
+        ],
+        [
+          "ejderhanın",
+          4
+        ],
+        [
+          "yedi",
+          3
+        ],
+        [
+          "ejderha",
+          3
+        ],
+        [
+          "korkunç",
+          2
+        ],
+        [
+          "ay",
+          2
+        ],
+        [
+          "içinde",
+          2
+        ],
+        [
+          "canavar",
+          2
+        ],
+        [
+          "ülkenin",
+          1
+        ],
+        [
+          "tek",
+          1
+        ]
+      ],
+      "anahtar": [
+        "ali",
+        "ejderhanın",
+        "ejderha",
+        "yedi",
+        "ay"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">ali</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">4</text><text x=\"16\" y=\"65\">ejderhanın</text><rect x=\"225\" y=\"52\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"65\">4</text><text x=\"16\" y=\"100\">yedi</text><rect x=\"225\" y=\"87\" width=\"248\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"483\" y=\"100\">3</text><text x=\"16\" y=\"135\">ejderha</text><rect x=\"225\" y=\"122\" width=\"248\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"483\" y=\"135\">3</text><text x=\"16\" y=\"170\">korkunç</text><rect x=\"225\" y=\"157\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"170\">2</text><text x=\"16\" y=\"205\">ay</text><rect x=\"225\" y=\"192\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"205\">2</text><text x=\"16\" y=\"240\">içinde</text><rect x=\"225\" y=\"227\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"240\">2</text><text x=\"16\" y=\"275\">canavar</text><rect x=\"225\" y=\"262\" width=\"165\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"400\" y=\"275\">2</text><text x=\"16\" y=\"310\">ülkenin</text><rect x=\"225\" y=\"297\" width=\"82\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"317\" y=\"310\">1</text><text x=\"16\" y=\"345\">tek</text><rect x=\"225\" y=\"332\" width=\"82\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"317\" y=\"345\">1</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"196\" y=\"235\" font-family=\"monospace\" font-size=\"80\" fill=\"#8a2a2a\">ali</text><text x=\"91\" y=\"86\" font-family=\"monospace\" font-size=\"80\" fill=\"#365954\">ejderhanın</text><text x=\"183\" y=\"143\" font-family=\"monospace\" font-size=\"70\" fill=\"#59402d\">yedi</text><text x=\"323\" y=\"204\" font-family=\"monospace\" font-size=\"69\" fill=\"#8a2a2a\">ejderha</text><text x=\"364\" y=\"129\" font-family=\"monospace\" font-size=\"57\" fill=\"#365954\">korkunç</text><text x=\"68\" y=\"167\" font-family=\"monospace\" font-size=\"57\" fill=\"#59402d\">ay</text><text x=\"398\" y=\"245\" font-family=\"monospace\" font-size=\"55\" fill=\"#8a2a2a\">içinde</text><text x=\"28\" y=\"268\" font-family=\"monospace\" font-size=\"49\" fill=\"#365954\">canavar</text><text x=\"21\" y=\"212\" font-family=\"monospace\" font-size=\"37\" fill=\"#59402d\">ülkenin</text><text x=\"50\" y=\"111\" font-family=\"monospace\" font-size=\"37\" fill=\"#8a2a2a\">tek</text><text x=\"20\" y=\"153\" font-family=\"monospace\" font-size=\"37\" fill=\"#365954\">su</text><text x=\"271\" y=\"245\" font-family=\"monospace\" font-size=\"27\" fill=\"#59402d\">kaynağı</text><text x=\"4\" y=\"66\" font-family=\"monospace\" font-size=\"27\" fill=\"#8a2a2a\">büyük</text><text x=\"7\" y=\"34\" font-family=\"monospace\" font-size=\"27\" fill=\"#365954\">dağın</text><text x=\"124\" y=\"168\" font-family=\"monospace\" font-size=\"23\" fill=\"#59402d\">ardındaki</text><text x=\"3\" y=\"170\" font-family=\"monospace\" font-size=\"20\" fill=\"#8a2a2a\">pınarmış</text><text x=\"469\" y=\"140\" font-family=\"monospace\" font-size=\"20\" fill=\"#365954\">ancak</text><text x=\"246\" y=\"150\" font-family=\"monospace\" font-size=\"20\" fill=\"#59402d\">pınarın</text><text x=\"118\" y=\"106\" font-family=\"monospace\" font-size=\"17\" fill=\"#8a2a2a\">başını</text><text x=\"139\" y=\"132\" font-family=\"monospace\" font-size=\"17\" fill=\"#365954\">başlı</text><text x=\"474\" y=\"20\" font-family=\"monospace\" font-size=\"17\" fill=\"#59402d\">tutmuş</text><text x=\"333\" y=\"148\" font-family=\"monospace\" font-size=\"17\" fill=\"#8a2a2a\">suyu</text><text x=\"258\" y=\"20\" font-family=\"monospace\" font-size=\"17\" fill=\"#365954\">serbest</text><text x=\"386\" y=\"20\" font-family=\"monospace\" font-size=\"17\" fill=\"#59402d\">bırakmak</text></svg>",
+      "yorum": "“Ali” ve “ejderhanın” dörder kez geçiyor. “Ejderha” biçimi de üç kez kullanılıyor. Kahramanın karşısındaki yaratık, ekleri ayrı saydığımız için grafikte iki satırda yer alıyor.",
+      "sure": 56
+    },
+    {
+      "ad": "Sabır Taşı",
+      "n": 150,
+      "fark": 118,
+      "c": 13,
+      "ort": 11.5,
+      "sik": [
+        [
+          "sabır",
+          5
+        ],
+        [
+          "büyük",
+          3
+        ],
+        [
+          "taşı",
+          3
+        ],
+        [
+          "kız",
+          2
+        ],
+        [
+          "kızın",
+          2
+        ],
+        [
+          "acılar",
+          2
+        ],
+        [
+          "babası",
+          2
+        ],
+        [
+          "zalim",
+          2
+        ],
+        [
+          "üvey",
+          2
+        ],
+        [
+          "gün",
+          2
+        ]
+      ],
+      "anahtar": [
+        "sabır",
+        "taşı",
+        "acılar",
+        "bıçağı",
+        "taşa"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">sabır</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">5</text><text x=\"16\" y=\"65\">büyük</text><rect x=\"225\" y=\"52\" width=\"198\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"433\" y=\"65\">3</text><text x=\"16\" y=\"100\">taşı</text><rect x=\"225\" y=\"87\" width=\"198\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"433\" y=\"100\">3</text><text x=\"16\" y=\"135\">kız</text><rect x=\"225\" y=\"122\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"135\">2</text><text x=\"16\" y=\"170\">kızın</text><rect x=\"225\" y=\"157\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"170\">2</text><text x=\"16\" y=\"205\">acılar</text><rect x=\"225\" y=\"192\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"205\">2</text><text x=\"16\" y=\"240\">babası</text><rect x=\"225\" y=\"227\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"240\">2</text><text x=\"16\" y=\"275\">zalim</text><rect x=\"225\" y=\"262\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"275\">2</text><text x=\"16\" y=\"310\">üvey</text><rect x=\"225\" y=\"297\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"310\">2</text><text x=\"16\" y=\"345\">gün</text><rect x=\"225\" y=\"332\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"111\" y=\"256\" font-family=\"monospace\" font-size=\"117\" fill=\"#8a2a2a\">sabır</text><text x=\"159\" y=\"98\" font-family=\"monospace\" font-size=\"94\" fill=\"#365954\">büyük</text><text x=\"399\" y=\"166\" font-family=\"monospace\" font-size=\"89\" fill=\"#59402d\">taşı</text><text x=\"79\" y=\"170\" font-family=\"monospace\" font-size=\"74\" fill=\"#8a2a2a\">kız</text><text x=\"420\" y=\"261\" font-family=\"monospace\" font-size=\"65\" fill=\"#365954\">kızın</text><text x=\"440\" y=\"64\" font-family=\"monospace\" font-size=\"48\" fill=\"#59402d\">acılar</text><text x=\"216\" y=\"145\" font-family=\"monospace\" font-size=\"45\" fill=\"#8a2a2a\">babası</text><text x=\"19\" y=\"56\" font-family=\"monospace\" font-size=\"45\" fill=\"#365954\">zalim</text><text x=\"6\" y=\"211\" font-family=\"monospace\" font-size=\"45\" fill=\"#59402d\">üvey</text><text x=\"493\" y=\"206\" font-family=\"monospace\" font-size=\"45\" fill=\"#8a2a2a\">gün</text><text x=\"3\" y=\"91\" font-family=\"monospace\" font-size=\"44\" fill=\"#365954\">bıçağı</text><text x=\"12\" y=\"255\" font-family=\"monospace\" font-size=\"43\" fill=\"#59402d\">gece</text><text x=\"3\" y=\"149\" font-family=\"monospace\" font-size=\"32\" fill=\"#8a2a2a\">taşa</text><text x=\"498\" y=\"86\" font-family=\"monospace\" font-size=\"32\" fill=\"#365954\">taş</text><text x=\"308\" y=\"162\" font-family=\"monospace\" font-size=\"24\" fill=\"#59402d\">konakta</text><text x=\"411\" y=\"159\" font-family=\"monospace\" font-size=\"18\" fill=\"#8a2a2a\">yapayalnız</text><text x=\"34\" y=\"172\" font-family=\"monospace\" font-size=\"18\" fill=\"#365954\">yaşayan</text><text x=\"413\" y=\"23\" font-family=\"monospace\" font-size=\"18\" fill=\"#59402d\">dertlerini</text><text x=\"318\" y=\"104\" font-family=\"monospace\" font-size=\"18\" fill=\"#8a2a2a\">kimseye</text><text x=\"162\" y=\"94\" font-family=\"monospace\" font-size=\"16\" fill=\"#365954\">anlatamayan</text><text x=\"549\" y=\"158\" font-family=\"monospace\" font-size=\"16\" fill=\"#59402d\">genç</text><text x=\"546\" y=\"20\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">güzel</text><text x=\"179\" y=\"247\" font-family=\"monospace\" font-size=\"16\" fill=\"#365954\">varmış</text><text x=\"23\" y=\"111\" font-family=\"monospace\" font-size=\"16\" fill=\"#59402d\">hayatı</text></svg>",
+      "yorum": "“Sabır” beş kez geçiyor. Aynı kelime hem taşın hem bıçağın adında kullanılıyor. Kızın derdini anlattığı sahnede iki nesnenin birlikte anılması bu tekrarı açıklıyor.",
+      "sure": 60
+    },
+    {
+      "ad": "Üç Turunçlar",
+      "n": 131,
+      "fark": 110,
+      "c": 16,
+      "ort": 8.2,
+      "sik": [
+        [
+          "şehzade",
+          3
+        ],
+        [
+          "kız",
+          3
+        ],
+        [
+          "gelmiş",
+          2
+        ],
+        [
+          "kızı",
+          2
+        ],
+        [
+          "peri",
+          2
+        ],
+        [
+          "pırıl",
+          2
+        ],
+        [
+          "bunları",
+          2
+        ],
+        [
+          "kesmiş",
+          2
+        ],
+        [
+          "içinden",
+          2
+        ],
+        [
+          "su",
+          2
+        ]
+      ],
+      "anahtar": [
+        "kız",
+        "şehzade",
+        "bunları",
+        "gelmiş",
+        "peri"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">şehzade</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">3</text><text x=\"16\" y=\"65\">kız</text><rect x=\"225\" y=\"52\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"65\">3</text><text x=\"16\" y=\"100\">gelmiş</text><rect x=\"225\" y=\"87\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"100\">2</text><text x=\"16\" y=\"135\">kızı</text><rect x=\"225\" y=\"122\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"135\">2</text><text x=\"16\" y=\"170\">peri</text><rect x=\"225\" y=\"157\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"170\">2</text><text x=\"16\" y=\"205\">pırıl</text><rect x=\"225\" y=\"192\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"205\">2</text><text x=\"16\" y=\"240\">bunları</text><rect x=\"225\" y=\"227\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"240\">2</text><text x=\"16\" y=\"275\">kesmiş</text><rect x=\"225\" y=\"262\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"275\">2</text><text x=\"16\" y=\"310\">içinden</text><rect x=\"225\" y=\"297\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"310\">2</text><text x=\"16\" y=\"345\">su</text><rect x=\"225\" y=\"332\" width=\"220\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"455\" y=\"345\">2</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"5\" y=\"217\" font-family=\"monospace\" font-size=\"145\" fill=\"#8a2a2a\">şehzade</text><text x=\"208\" y=\"128\" font-family=\"monospace\" font-size=\"125\" fill=\"#365954\">kız</text><text x=\"345\" y=\"245\" font-family=\"monospace\" font-size=\"60\" fill=\"#59402d\">gelmiş</text><text x=\"194\" y=\"251\" font-family=\"monospace\" font-size=\"60\" fill=\"#8a2a2a\">kızı</text><text x=\"445\" y=\"67\" font-family=\"monospace\" font-size=\"60\" fill=\"#365954\">peri</text><text x=\"15\" y=\"65\" font-family=\"monospace\" font-size=\"60\" fill=\"#59402d\">pırıl</text><text x=\"4\" y=\"108\" font-family=\"monospace\" font-size=\"41\" fill=\"#8a2a2a\">bunları</text><text x=\"65\" y=\"223\" font-family=\"monospace\" font-size=\"36\" fill=\"#365954\">kesmiş</text><text x=\"55\" y=\"245\" font-family=\"monospace\" font-size=\"28\" fill=\"#59402d\">içinden</text><text x=\"562\" y=\"219\" font-family=\"monospace\" font-size=\"28\" fill=\"#8a2a2a\">su</text><text x=\"522\" y=\"94\" font-family=\"monospace\" font-size=\"28\" fill=\"#365954\">kıza</text><text x=\"322\" y=\"25\" font-family=\"monospace\" font-size=\"21\" fill=\"#59402d\">padişahın</text><text x=\"96\" y=\"74\" font-family=\"monospace\" font-size=\"21\" fill=\"#8a2a2a\">evlilik</text><text x=\"236\" y=\"24\" font-family=\"monospace\" font-size=\"21\" fill=\"#365954\">çağına</text><text x=\"444\" y=\"97\" font-family=\"monospace\" font-size=\"21\" fill=\"#59402d\">oğlu</text><text x=\"557\" y=\"242\" font-family=\"monospace\" font-size=\"16\" fill=\"#8a2a2a\">hiçbir</text><text x=\"249\" y=\"199\" font-family=\"monospace\" font-size=\"15\" fill=\"#365954\">beğenmiyor</text><text x=\"421\" y=\"248\" font-family=\"monospace\" font-size=\"15\" fill=\"#59402d\">evlenmek</text><text x=\"469\" y=\"15\" font-family=\"monospace\" font-size=\"12\" fill=\"#8a2a2a\">istemiyormuş</text><text x=\"43\" y=\"71\" font-family=\"monospace\" font-size=\"12\" fill=\"#365954\">gün</text><text x=\"562\" y=\"221\" font-family=\"monospace\" font-size=\"12\" fill=\"#59402d\">ormanda</text><text x=\"30\" y=\"15\" font-family=\"monospace\" font-size=\"12\" fill=\"#8a2a2a\">avlanırken</text><text x=\"341\" y=\"69\" font-family=\"monospace\" font-size=\"12\" fill=\"#365954\">yaşlı</text><text x=\"4\" y=\"234\" font-family=\"monospace\" font-size=\"12\" fill=\"#59402d\">periye</text></svg>",
+      "yorum": "“Şehzade” ve “kız” üçer kez geçiyor. Üç turuncun farklı yerlerde kesildiği bu kısa masalda cümle başına ortalama 8,2 kelime düşüyor. Sekiz metin içindeki en düşük ortalama bu masalda.",
+      "sure": 52
+    },
+    {
+      "ad": "Altın Bülbül",
+      "n": 139,
+      "fark": 111,
+      "c": 12,
+      "ort": 11.6,
+      "sik": [
+        [
+          "şehzade",
+          5
+        ],
+        [
+          "altın",
+          4
+        ],
+        [
+          "gece",
+          3
+        ],
+        [
+          "kurt",
+          3
+        ],
+        [
+          "ışıl",
+          2
+        ],
+        [
+          "bülbülü",
+          2
+        ],
+        [
+          "etmiş",
+          2
+        ],
+        [
+          "kırk",
+          2
+        ],
+        [
+          "padişahın",
+          1
+        ],
+        [
+          "sarayının",
+          1
+        ]
+      ],
+      "anahtar": [
+        "şehzade",
+        "kurt",
+        "altın",
+        "bülbülü",
+        "ışıl"
+      ],
+      "grafik": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 365\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">şehzade</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">5</text><text x=\"16\" y=\"65\">altın</text><rect x=\"225\" y=\"52\" width=\"264\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"499\" y=\"65\">4</text><text x=\"16\" y=\"100\">gece</text><rect x=\"225\" y=\"87\" width=\"198\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"433\" y=\"100\">3</text><text x=\"16\" y=\"135\">kurt</text><rect x=\"225\" y=\"122\" width=\"198\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"433\" y=\"135\">3</text><text x=\"16\" y=\"170\">ışıl</text><rect x=\"225\" y=\"157\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"170\">2</text><text x=\"16\" y=\"205\">bülbülü</text><rect x=\"225\" y=\"192\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"205\">2</text><text x=\"16\" y=\"240\">etmiş</text><rect x=\"225\" y=\"227\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"240\">2</text><text x=\"16\" y=\"275\">kırk</text><rect x=\"225\" y=\"262\" width=\"132\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"367\" y=\"275\">2</text><text x=\"16\" y=\"310\">padişahın</text><rect x=\"225\" y=\"297\" width=\"66\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"301\" y=\"310\">1</text><text x=\"16\" y=\"345\">sarayının</text><rect x=\"225\" y=\"332\" width=\"66\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"301\" y=\"345\">1</text></svg>",
+      "bulut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 250\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"30\" y=\"238\" font-family=\"monospace\" font-size=\"137\" fill=\"#8a2a2a\">şehzade</text><text x=\"10\" y=\"124\" font-family=\"monospace\" font-size=\"121\" fill=\"#365954\">altın</text><text x=\"367\" y=\"116\" font-family=\"monospace\" font-size=\"103\" fill=\"#59402d\">gece</text><text x=\"253\" y=\"257\" font-family=\"monospace\" font-size=\"50\" fill=\"#8a2a2a\">kurt</text><text x=\"515\" y=\"122\" font-family=\"monospace\" font-size=\"41\" fill=\"#365954\">ışıl</text><text x=\"376\" y=\"249\" font-family=\"monospace\" font-size=\"41\" fill=\"#59402d\">bülbülü</text><text x=\"111\" y=\"245\" font-family=\"monospace\" font-size=\"37\" fill=\"#8a2a2a\">etmiş</text><text x=\"300\" y=\"134\" font-family=\"monospace\" font-size=\"37\" fill=\"#365954\">kırk</text><text x=\"24\" y=\"125\" font-family=\"monospace\" font-size=\"27\" fill=\"#59402d\">padişahın</text><text x=\"196\" y=\"30\" font-family=\"monospace\" font-size=\"27\" fill=\"#8a2a2a\">sarayının</text><text x=\"393\" y=\"118\" font-family=\"monospace\" font-size=\"17\" fill=\"#365954\">bahçesinde</text><text x=\"427\" y=\"92\" font-family=\"monospace\" font-size=\"17\" fill=\"#59402d\">altından</text><text x=\"5\" y=\"21\" font-family=\"monospace\" font-size=\"17\" fill=\"#8a2a2a\">elmalar</text><text x=\"198\" y=\"71\" font-family=\"monospace\" font-size=\"17\" fill=\"#365954\">veren</text><text x=\"224\" y=\"123\" font-family=\"monospace\" font-size=\"17\" fill=\"#59402d\">sihirli</text><text x=\"572\" y=\"229\" font-family=\"monospace\" font-size=\"17\" fill=\"#8a2a2a\">ağaç</text><text x=\"525\" y=\"89\" font-family=\"monospace\" font-size=\"17\" fill=\"#365954\">varmış</text><text x=\"202\" y=\"82\" font-family=\"monospace\" font-size=\"17\" fill=\"#59402d\">ancak</text><text x=\"22\" y=\"228\" font-family=\"monospace\" font-size=\"17\" fill=\"#8a2a2a\">son</text><text x=\"548\" y=\"243\" font-family=\"monospace\" font-size=\"11\" fill=\"#365954\">zamanlarda</text><text x=\"5\" y=\"188\" font-family=\"monospace\" font-size=\"11\" fill=\"#59402d\">elmalardan</text><text x=\"79\" y=\"28\" font-family=\"monospace\" font-size=\"11\" fill=\"#8a2a2a\">biri</text><text x=\"552\" y=\"181\" font-family=\"monospace\" font-size=\"8\" fill=\"#365954\">kayboluyormuş</text><text x=\"142\" y=\"181\" font-family=\"monospace\" font-size=\"8\" fill=\"#59402d\">küçük</text></svg>",
+      "yorum": "“Şehzade” beş, “kurt” üç kez geçiyor. Kurt, yolculukta önce rehberlik ediyor, sonra şehzadeyi kurtarıyor. TF-IDF listesinde ikinci sırada yer alması, diğer masallardan ayrılan bu karakteri fark etmeyi kolaylaştırıyor.",
+      "sure": 56
+    }
+  ],
+  "genel": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 295\" width=\"620\" style=\"background:#f9f7f1;font:16px Georgia,serif\"><text x=\"16\" y=\"30\">Keloğlan ve Sihirli Tas</text><rect x=\"225\" y=\"17\" width=\"330\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"565\" y=\"30\">162</text><text x=\"16\" y=\"65\">Billur Köşk</text><rect x=\"225\" y=\"52\" width=\"275\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"510\" y=\"65\">135</text><text x=\"16\" y=\"100\">Nardaniye Hanım</text><rect x=\"225\" y=\"87\" width=\"310\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"545\" y=\"100\">152</text><text x=\"16\" y=\"135\">Tembel Ahmet</text><rect x=\"225\" y=\"122\" width=\"306\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"541\" y=\"135\">150</text><text x=\"16\" y=\"170\">Yedi Başlı Ejderha</text><rect x=\"225\" y=\"157\" width=\"287\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"522\" y=\"170\">141</text><text x=\"16\" y=\"205\">Sabır Taşı</text><rect x=\"225\" y=\"192\" width=\"306\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"541\" y=\"205\">150</text><text x=\"16\" y=\"240\">Üç Turunçlar</text><rect x=\"225\" y=\"227\" width=\"267\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"502\" y=\"240\">131</text><text x=\"16\" y=\"275\">Altın Bülbül</text><rect x=\"225\" y=\"262\" width=\"283\" height=\"14\" fill=\"#8a2a2a\"/><text x=\"518\" y=\"275\">139</text></svg>",
+  "ciftler": {
+    "1-2": "Keloğlan ve Sihirli Tas diğer masaldan 27 kelime daha uzun.",
+    "1-3": "Keloğlan ve Sihirli Tas diğer masaldan 10 kelime daha uzun.",
+    "1-4": "Keloğlan ve Sihirli Tas diğer masaldan 12 kelime daha uzun.",
+    "1-5": "Keloğlan ve Sihirli Tas diğer masaldan 21 kelime daha uzun.",
+    "1-6": "Keloğlan ve Sihirli Tas diğer masaldan 12 kelime daha uzun.",
+    "1-7": "Keloğlan ve Sihirli Tas diğer masaldan 31 kelime daha uzun.",
+    "1-8": "Keloğlan ve Sihirli Tas diğer masaldan 23 kelime daha uzun.",
+    "2-3": "Nardaniye Hanım diğer masaldan 17 kelime daha uzun.",
+    "2-4": "Tembel Ahmet diğer masaldan 15 kelime daha uzun.",
+    "2-5": "Yedi Başlı Ejderha diğer masaldan 6 kelime daha uzun.",
+    "2-6": "Sabır Taşı diğer masaldan 15 kelime daha uzun.",
+    "2-7": "Billur Köşk diğer masaldan 4 kelime daha uzun.",
+    "2-8": "Altın Bülbül diğer masaldan 4 kelime daha uzun.",
+    "3-4": "Nardaniye Hanım diğer masaldan 2 kelime daha uzun.",
+    "3-5": "Nardaniye Hanım diğer masaldan 11 kelime daha uzun.",
+    "3-6": "Nardaniye Hanım diğer masaldan 2 kelime daha uzun.",
+    "3-7": "Nardaniye Hanım diğer masaldan 21 kelime daha uzun.",
+    "3-8": "Nardaniye Hanım diğer masaldan 13 kelime daha uzun.",
+    "4-5": "Tembel Ahmet diğer masaldan 9 kelime daha uzun.",
+    "4-6": "İki masal da 150 kelime. Tembel Ahmet için 120, Sabır Taşı için 118 farklı biçim saydım.",
+    "4-7": "Tembel Ahmet diğer masaldan 19 kelime daha uzun.",
+    "4-8": "Tembel Ahmet diğer masaldan 11 kelime daha uzun.",
+    "5-6": "Sabır Taşı diğer masaldan 9 kelime daha uzun.",
+    "5-7": "Yedi Başlı Ejderha diğer masaldan 10 kelime daha uzun.",
+    "5-8": "Yedi Başlı Ejderha diğer masaldan 2 kelime daha uzun.",
+    "6-7": "Sabır Taşı diğer masaldan 19 kelime daha uzun.",
+    "6-8": "Sabır Taşı diğer masaldan 11 kelime daha uzun.",
+    "7-8": "Altın Bülbül diğer masaldan 8 kelime daha uzun."
+  }
+}
+</script>
+<script>
+function bul(id){
+ return document.getElementById(id)
+}
+// Colab çıktısını HTML içindeki yerel veriden oku.
+const veri = JSON.parse(bul('colabVerisi').textContent)
+
+// Tanıtım, yorum, sözlük ve üç soru. Her satırda ilk seçenek doğru, gösterim sırası değişiyor.
+const ekler=[
+["Ormanda bulunan eski bir tas Keloğlan’ın sofrasına ne getirecek?",
+"Keloğlan ilk dileğini annesiyle paylaşacağı bir sofra için kullanıyor. Sonra komşularına da yardım ediyor. Onun elinde tasın bereketi köye yayılıyor.","mükellef","Gösterişli, özenle hazırlanmış.",
+"Ormana neden gider?|Odun toplamak|Avlanmak|Su almak|Elma aramak","Balta neye çarpar?|Kayaya|Ağaca|Kapıya|Tencereye","Keloğlan cinden ne ister?|Bir sofra|Bir saray|Altın|At"],
+["Bir rüyanın peşine düşen şehzadenin yolu devlerden ve bilmecelerden geçiyor.",
+"Şehzade devleri zekâsıyla atlatıyor. Köşkte ise dervişten dinlediklerini hatırlıyor. Başkasının deneyimine kulak vermek de yolunu bulmasına yardım ediyor.","şehzade","Bir padişahın oğlu.",
+"Köşk hangi malzemelerden yapılmış?|Kristal ve cam|Taş ve tuğla|Gümüş ve altın|Ahşap ve bakır","Şehzade dağda kimlerle karşılaşır?|Devlerle|Haramilerle|Kurtlarla|Askerlerle","Bilmeceleri çözerken kimin öğütlerini hatırlar?|Dervişin|Avcının|Annesinin|Vezirin"],
+["Bir aynanın cevabı Nardaniye’yi saraydan uzak bir mağaraya sürüklüyor.",
+"Avcı, kraliçenin emrini yerine getirebilecekken Nardaniye’ye kıyamıyor. Kıskançlığın başlattığı olayların yönünü birinin merhameti değiştiriyor.","kraliçe","Bir ülkeyi yöneten kadın hükümdar veya kralın eşi.",
+"Kraliçe kime soru sorar?|Aynaya|Bir kuşa|Avcıya|Şehzadeye","Nardaniye nerede barınır?|Mağarada|Bir gemide|Bir kulede|Çadırda","Kız neden uykuya dalar?|Zehirli elmayı ısırır|Büyülü su içer|Bir iğne batar|Yorulur"],
+["Ahmet’in önüne altın bir tüy düşüyor. Üç dileği tembelliğine çare olacak mı?",
+"Ahmet’in yemeği de yatağı da var ama yalnızlığı sürüyor. Son dileğini kendisini değiştirmek için kullanması, ona köyde yeni bir başlangıç sağlıyor.","tüy","Kuşların gövdesini örten ince yapılardan her biri.",
+"Ahmet hangi ağacın altına yatar?|Çınar|Meşe|Kavak|Çam","Kaç dilek hakkı vardır?|Üç|İki|Yedi|Dört","Son dileği nedir?|Çalışkan olmak|Sonsuz yemek|Yumuşak yatak|Zengin olmak"],
+["Köyün suyunu kesen ejderhanın sırrını bir tek Ali’nin dedesi biliyor olabilir.",
+"Ali aynı hamleyi tekrarladıkça ejderhanın başları yeniden çıkıyor. Dedesinin sözünü hatırlayıp yöntemini değiştirdiğinde köyüne suyu geri getiriyor.","kurban","Köyün suyunu geri alabilmek için ejderhaya gönderilen kişi.",
+"Ejderha neyi tutar?|Su kaynağını|Saray kapısını|Orman yolunu|Köprüyü","Kılıcı kim yapar?|Demirci|Derviş|Çoban|Padişah","Ali son darbeyi nereye vurur?|Göğse|Kuyruğa|Boyna|Kanada"],
+["Kimseye açılamayan bir genç kız, geceleri derdini sessiz bir taşa anlatıyor.",
+"Taş çatlayınca baba kızının uzun zamandır neler yaşadığını öğreniyor. Masal bana, birinin derdini duyabilmek için sessizliğini de fark etmek gerektiğini düşündürüyor.","zulüm","Birine haksızlık ederek acı çektirme.",
+"Uzun yolculuğa kim çıkar?|Babası|Üvey annesi|Hizmetçi|Kız","Hizmetçi pazardan ne alır?|Taş ve bıçak|Ayna ve tarak|Tas ve kaşık|Elma ve nar","Baba nereden dinler?|Kapının arkasından|Bahçeden|Çatıdan|Pencereden"],
+["Bir peri, üç turunç ve susuz bir çölde hatırlanması gereken bir söz.",
+"Şehzade son turuncu açmadan önce pınara ulaşmayı bekliyor. Perinin uyarısının anlamını ancak ilk iki kaybın ardından kavrıyor.","turunç","Portakala benzeyen, acı ve ekşi bir narenciye meyvesi.",
+"Turunçları kim verir?|Yaşlı peri|Cadı|Padişah|Kurt","İlk turunç nerede kesilir?|Çölde|Sarayda|Pınarda|Gemide","Son turunçtan çıkan kıza ne verir?|Su|Ekmek|Altın|Süt"],
+["Her gece bir altın elma kayboluyor. Küçük şehzade bahçede nöbet tutmaya karar veriyor.",
+"Şehzadenin yolda yardım ettiği kurt, daha sonra onun rehberi oluyor. Küçük bir iyiliğin karşılığı masalın en zor anında geri dönüyor.","vefa","Birine duyulan bağlılığı ve minneti sürdürme.",
+"Bahçeden ne kaybolur?|Altın elma|Gümüş yaprak|Bir kafes|Turunç","Şehzadeye kim yol gösterir?|Kurt|Bir dev|Avcı|Balıkçı","Kurt hangi kafese dokunmamasını söyler?|Zümrüt|Gümüş|Tahta|Bakır"]
+]
+
+const masallar=veri.masallar
+const makaleler=[...document.querySelectorAll('article')]
+const maddeler=[...document.querySelectorAll('#masalListesi li')]
+let aktif=0,soru=0,puan=0,istek=0
+let durum={ayar:{},favori:[],gecmis:{}}
+try{Object.assign(durum,JSON.parse(localStorage.getItem('masalFinal1')))}catch{}
+// Ayarları, favorileri ve okuma yüzdelerini aynı tarayıcıda tut.
+// Önceki sürümde kalan sıfır ve yüzde yüz kayıtlarını düzelt.
+for(const id in durum.gecmis){
+ const kayit=durum.gecmis[id]
+ if(kayit.bitti || kayit.yuzde>=100){
+  kayit.bitti=true
+  kayit.yuzde=100
+ }else if(!kayit.yuzde)delete durum.gecmis[id]
+}
+function kaydet(){
+ try{localStorage.setItem('masalFinal1',JSON.stringify(durum))}
+ catch{bul('uyari').textContent=' · Bu oturumda kalıcı kayıt kapalı.'}
+}
+function ayarlariSifirla(){
+ durum.ayar={}
+ ayarUygula()
+}
+function ayarUygula(){
+ const a=durum.ayar || {}
+ const boy=Math.min(26,Math.max(14,Number(a.boy)||18))
+ const tema=['sepya','dark-mode'].includes(a.tema)?a.tema:''
+ const tipler={Georgia:'Georgia, "Times New Roman", serif',Arial:'Arial, Helvetica, sans-serif',Verdana:'Verdana, Geneva, system-ui, sans-serif'}
+ const yazi=Object.keys(tipler).includes(a.yazi)?a.yazi:'Georgia'
+ const aralik=['1.5','1.8','2.1'].includes(String(a.aralik))?String(a.aralik):'1.8'
+ durum.ayar={boy,tema,yazi,aralik}
+ document.body.classList.toggle('sepya',tema==='sepya')
+ document.body.classList.toggle('dark-mode',tema==='dark-mode')
+ bul('gece').setAttribute('aria-pressed',tema==='dark-mode')
+ bul('boy').textContent=boy+' px'
+ bul('eksi').disabled=bul('azalt').disabled=boy<=14
+ bul('arti').disabled=bul('artir').disabled=boy>=26
+ bul('tema').value=tema
+ bul('yazi').value=yazi
+ bul('aralik').value=aralik
+ const kok=document.documentElement.style
+ kok.setProperty('--font-size-base',boy+'px')
+ kok.setProperty('--yazi',tipler[yazi])
+ kok.setProperty('--aralik',aralik)
+ kaydet()
+}
+function ayarDegis(){
+ for(let k of ['tema','yazi','aralik'])durum.ayar[k]=bul(k).value
+ ayarUygula()
+}
+function geceModuGecis(){durum.ayar.tema=durum.ayar.tema==='dark-mode'?'':'dark-mode';ayarUygula()}
+function degistirMetinBoyutu(n){durum.ayar.boy=Math.max(14,Math.min(26,(durum.ayar.boy||18)+n));ayarUygula()}
+async function tamEkran(){
+ bul('ayar').close()
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{alert('Bu tarayıcı tam ekranı desteklemiyor.')}
+}
+// Ekran değişirken menüde ilgili düğmeyi işaretle.
+function gorunum(id){
+ bul('rafDugme').classList.toggle('secili',id==='raf')
+ bul('kiyasDugme').classList.toggle('secili',id==='kiyas')
+ dinlemeyiBitir()
+ for(let k of ['raf','okuma','kiyas'])bul(k).hidden=k!==id
+ if(id!=='okuma'){aktif=0;bul('progressBar').style.width='0%'}
+ window.scrollTo(0,0)
+}
+function kutuphane(){
+ gorunum('raf')
+ bul('secim').prepend(bul('aramaKutusu'),bul('kategoriFiltresi'))
+ masallariFiltrele()
+}
+function favoriyeEkle(i){
+ const f=durum.favori
+ if(f.includes(i))f.splice(f.indexOf(i),1)
+ else f.push(i)
+ kaydet()
+ masallariFiltrele()
+}
+function sure(d){return d.sure+' sn'}
+// Tüm gezinme düğmeleri kütüphanedeki aynı filtreli sırayı izler.
+function komsuMasal(yon){
+ for(let i=aktif+yon;i>=1 && i<=masallar.length;i+=yon){
+  if(!bul('kart'+i).hidden){
+   masalGoster(i)
+   return
+  }
+ }
+}
+function yarim(kayit){
+ return kayit && !kayit.bitti && kayit.yuzde>0 && kayit.yuzde<100
+}
+function masallariFiltrele(){
+ const ara=bul('aramaKutusu').value.trim().toLocaleLowerCase('tr')
+ const tur=bul('kategoriFiltresi').value
+ const filtre=bul('durum').value
+ let adet=0,okunan=0
+ maddeler.forEach((li,j)=>{
+  const i=j+1
+  const fav=durum.favori.includes(i)
+  const g=durum.gecmis[i]
+  if(g && g.bitti)okunan++
+  const uygun=li.dataset.isim.includes(ara)&&(tur==='Tümü'||tur===li.dataset.tur)
+
+  const kart=bul('kart'+i)
+  // Önce başlığı ve türü, ardından seçilen okuma durumunu kontrol et.
+  let eslesiyor=true
+  if(filtre==='favori') eslesiyor=fav
+  if(filtre==='gecmis') eslesiyor=Boolean(g)
+  if(filtre==='bitti') eslesiyor=g && g.bitti
+  if(filtre==='yeni') eslesiyor=!g
+  kart.hidden=!uygun || !eslesiyor
+  li.classList.toggle('gizli',kart.hidden)
+  if(!kart.hidden)adet++
+  const kalp=kart.querySelector('.kalp')
+  kalp.setAttribute('aria-pressed',fav)
+  let yuzde=0
+  let etiket='Henüz okunmadı'
+  if(g && (g.bitti || g.yuzde>0)){
+   yuzde=g.yuzde
+   etiket='Okunuyor · %'+yuzde
+   if(g.bitti){
+    yuzde=100
+    etiket='Okundu'
+   }
+  }
+  kart.querySelector('.iz span').style.width=yuzde+'%'
+  kart.querySelector('small').textContent=etiket
+  kart.querySelector('.ana').innerHTML=(yarim(g)?'Devam et':'Masalı oku')+'<svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>'
+ })
+ bul('sayac').textContent=(adet?adet+' masal':'Eşleşme yok. Filtreleri değiştir.')+' · '+okunan+'/8 tamamlandı'
+ bul('sil').hidden=!Object.keys(durum.gecmis).length
+ // Yarım kalanlar arasından en son açılan masalı bul.
+ let son=0
+ for(const id in durum.gecmis){
+  const kayit=durum.gecmis[id]
+  if(!yarim(kayit) || bul("kart"+id).hidden) continue
+  if(!son || kayit.zaman>durum.gecmis[son].zaman) son=Number(id)
+ }
+ bul('devam').hidden=!son
+ if(son){
+  bul('devam').textContent='Kaldığın yerden devam et   ·   '+masallar[son-1].ad+'   ·   %'+durum.gecmis[son].yuzde+' →'
+  bul('devam').onclick=()=>masalGoster(Number(son))
+ }
+ const gorunen=maddeler.map((li,j)=>j+1).filter(i=>!bul('kart'+i).hidden)
+ bul('once').disabled=!gorunen.some(i=>i<aktif)
+ bul('sonra').disabled=!gorunen.some(i=>i>aktif)
+ if(aktif)bul('fav').innerHTML='<svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.6 12.4C-2 5.6 7 0 12 7c5-7 14-1.4 8.4 5.4Z"/></svg>'+(durum.favori.includes(aktif)?'Favoriden çıkar':'Favoriye ekle')
+}
+function gecmisiSil(){
+ if(confirm('Okuma konumları ve okundu işaretleri silinsin mi?')){
+  durum.gecmis={};kaydet();masallariFiltrele()
+ }
+}
+function rastgeleMasalSec(){
+ const tum=maddeler.map((_,i)=>i+1).filter(i=>!bul('kart'+i).hidden)
+ const yeni=tum.filter(i=>!durum.gecmis[i])
+ const liste=yeni.length?yeni:tum
+ if(liste.length)masalGoster(liste[Math.floor(Math.random()*liste.length)])
+ else alert('Önce filtreleri değiştir.')
+}
+function mesafe(){return Math.max(1,bul('son').offsetTop-innerHeight)}
+// Seçilen masalı göster ve kayıtlı konumuna dön.
+function masalGoster(i){
+ if(!masallar[i-1])return
+ aktif=i
+ bul('secenekSes').hidden=!metinArasi(i)
+ bul('bilgiSes').textContent=i===4?'Üç dileğin anlatıldığı bölüm ekranda okunur. Ardından son kaydı başlatabilirsin.':'Son paragrafı kayıt bitince ekranda okuyabilirsin.'
+ gorunum('okuma')
+ bul('listeFiltre').append(bul('aramaKutusu'),bul('kategoriFiltresi'))
+ makaleler.forEach((a,j)=>{
+  a.classList.toggle('active',j===i-1)
+  maddeler[j].querySelector('button').classList.toggle('active',j===i-1)
+ })
+ const d=masallar[i-1],e=ekler[i-1]
+ const g=durum.gecmis[i]
+ const baslangic=yarim(g)?g.yuzde:0
+ if(g) g.zaman=Date.now()
+ bul('ders').textContent=e[1]
+ bul('sinav').open=bul('analiz').open=false
+ bul('okundu').textContent=g && g.bitti?'✓ Okundu · Geri al':'Okundu işaretle'
+ bul('rapor').innerHTML=`<dl class="olcu"><div><dt>Kelime</dt><dd>${d.n}</dd></div><div><dt>Farklı biçim</dt><dd>${d.fark}</dd></div><div><dt>Cümle</dt><dd>${d.c}</dd></div><div><dt>Kelime / cümle</dt><dd>${d.ort}</dd></div></dl>
+ <p><b>Ayırt edici kelimeler</b><br>${d.anahtar.map(k=>'<span class="kelime">'+k+'</span>').join('')}</p>
+ <small>TF-IDF, diğer masallarda daha az rastlanan sözcüklere daha çok ağırlık verir.</small>
+ <p>En sık geçen 10 kelime</p>${grafikDugmesi(d.grafik,'Kelime sıklığı')}<p>Kelime bulutu</p>${grafikDugmesi(d.bulut,'Kelime bulutu')}
+ <p class="yorum">${d.yorum}</p><small>Google Colab · Yaygın görev sözcükleri süzüldü. Eşit sıklıkta grafik metindeki ilk kullanımı, TF-IDF alfabetik sırayı izler.</small>`
+ testeBasla()
+ masallariFiltrele()
+ kaydet()
+ window.scrollTo(0,mesafe()*baslangic/100)
+ bul('progressBar').style.width=baslangic+'%'
+}
+// Sadece gerçekten başlanmış masalları kaydet. Bitiş işareti elle geri alınabilir.
+function isaretle(){
+ const g=durum.gecmis[aktif]
+ if(g && g.bitti) delete durum.gecmis[aktif]
+ else durum.gecmis[aktif]={yuzde:100,bitti:true,zaman:Date.now()}
+ ilerlemeyiGoster()
+}
+function ilerlemeyiGoster(){
+ const g=durum.gecmis[aktif]
+ bul('okundu').textContent=g && g.bitti?'✓ Okundu · Geri al':'Okundu işaretle'
+ masallariFiltrele()
+ kaydet()
+}
+window.addEventListener('scroll',()=>{
+ if(!aktif)return
+ const uzunluk=mesafe()
+ const oran=Math.round(scrollY*100/uzunluk)
+ const yuzde=scrollY>=uzunluk ? 100 : Math.max(0,Math.min(99,oran))
+ bul('progressBar').style.width=yuzde+'%'
+ const g=durum.gecmis[aktif]
+ if(g && (g.bitti || g.yuzde===yuzde))return
+ if(yuzde===0){
+  if(!g)return
+  delete durum.gecmis[aktif]
+ }else{
+  durum.gecmis[aktif]={yuzde,bitti:yuzde===100,zaman:Date.now()}
+ }
+ if(!g || yuzde===0 || yuzde===100)ilerlemeyiGoster()
+ else kaydet()
+})
+function testeBasla(){puan=0;soru=0;soruGoster()}
+function soruGoster(){
+ const alan=bul('test')
+ if(soru===3){
+  alan.innerHTML=`<p>3 sorudan ${puan} doğru, ${3-puan} yanlış.</p><button onclick="testeBasla()">Tekrar çöz</button>`
+  return
+ }
+ // Doğru cevap veride ilk sırada. Şıkları ekranda karıştır.
+ const secenek=ekler[aktif-1][4+soru].split('|')
+ const metin=secenek.shift()
+ alan.innerHTML=`<p>${soru+1} / 3 · ${metin}</p>`
+ const dogru=secenek[0]
+ for(let i=3;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1))
+  const gecici=secenek[i]
+  secenek[i]=secenek[j]
+  secenek[j]=gecici
+ }
+ for(let cevap of secenek){
+  const b=document.createElement('button')
+  b.textContent=cevap
+  b.onclick=()=>cevabiKontrolEt(cevap,dogru)
+  alan.append(b)
+ }
+}
+function cevabiKontrolEt(cevap,dogru){
+ if(cevap===dogru)puan++
+ soru++
+ bul('test').innerHTML=`<p>${cevap===dogru?'Doğru!':'Yanlış. Doğru cevap'} · ${dogru}</p><button onclick="soruGoster()">${soru===3?'Sonucu gör':'Sonraki soru'}</button>`
+}
+function kiyasAc(i=1){
+ gorunum('kiyas')
+ bul('sol').value=i
+ bul('sag').value=i===1?2:1
+ karsilastir()
+}
+function karsilastir(){
+ const a=masallar[bul('sol').value-1]
+ const b=masallar[bul('sag').value-1]
+ if(a===b){
+  bul('tablo').textContent='İki farklı masal seç.'
+  return
+ }
+ // Colab'da kaydedilen çift her iki seçim sırası için de aynı.
+ const sol=bul('sol').value
+ const sag=bul('sag').value
+ const yorum=veri.ciftler[sol+'-'+sag] || veri.ciftler[sag+'-'+sol]
+ bul('tablo').innerHTML=`<table>
+  <tr><th>Ölçüt</th><th>${a.ad}</th><th>${b.ad}</th></tr>
+  <tr><td>Kelime</td><td>${a.n}</td><td>${b.n}</td></tr>
+  <tr><td>Farklı biçim</td><td>${a.fark}</td><td>${b.fark}</td></tr>
+  <tr><td>Cümle</td><td>${a.c}</td><td>${b.c}</td></tr>
+  <tr><td>Kelime / cümle</td><td>${a.ort}</td><td>${b.ort}</td></tr>
+  <tr><td>Anahtar kelimeler</td><td>${a.anahtar.join(', ')}</td><td>${b.anahtar.join(', ')}</td></tr>
+ </table><p>${yorum}</p>`
+}
+// Vikisözlük: yalnızca aranan sözcük gönderilir. Yanıtı düz metin olarak göster.
+// Türkçe bölümünde sözcük türünü bul. Çekim bilgisini atlayıp ilk tanımı al.
+function turkceTanim(metin,kelime,baglamaGore=true){
+ const turler=['Ad','Sıfat','İsim','Fiil','Eylem','Belirteç','Zarf','Ön ad']
+ // Çok anlamlı sözcüklerde masaldaki kullanıma uyan tanımı seç.
+ const ipuclari={
+  mükellef:['özen','gösterişli','zengin','eksiksiz','sofra'],
+  tüy:['kuş','kanat'],
+  kurban:['feda','uğruna','uğrayan','kurban edilen kişi'],
+  turunç:['meyve','yemiş']
+ }
+ let turkce=false
+ let tur=''
+ for(const satir of metin.split('\n')){
+  const yazi=satir.trim()
+  if(yazi==='== Türkçe =='){
+   turkce=true
+   continue
+  }
+  if(!turkce || !yazi) continue
+  if(yazi.startsWith('== ')) break
+  if(yazi.startsWith('=')){
+   const baslik=yazi.replaceAll('=','').trim()
+   tur=turler.includes(baslik) ? baslik : ''
+   continue
+  }
+  const kucuk=yazi.toLocaleLowerCase('tr')
+  if(!tur || kucuk===kelime || kucuk.startsWith(kelime+' (')) continue
+  if(yazi.startsWith('IPA') || yazi.length<3) continue
+  const ipucu=baglamaGore && Object.hasOwn(ipuclari,kelime) && ipuclari[kelime]
+  if(ipucu && !ipucu.some(soz=>kucuk.includes(soz)))continue
+  if(kelime==='kurban' && (kucuk.startsWith('(din)') || (baglamaGore && kucuk.includes('ülkü'))))continue
+  if(baglamaGore && kelime==='turunç' && kucuk.includes('bir ağaç'))continue
+  if(yazi.includes(' - ') || yazi.includes('—') || yazi.startsWith('“'))continue
+  return tur+' — '+yazi
+ }
+ return ''
+}
+async function kelimeAnlaminiGetir(aranan){
+ const k=aranan.trim().toLocaleLowerCase('tr')
+ const no=++istek
+ const yerel=ekler.find(e=>e[2]===k)
+ bul('baglam').hidden=!yerel
+ bul('baglam').textContent=yerel?'Masaldaki anlamı · '+yerel[3]:''
+ bul('kaynak').hidden=!k
+ if(!k){
+  bul('anlam').textContent='Aramak istediğin kelimeyi yaz.'
+  bul('kelime').value=''
+  bul('kelime').focus()
+  return
+ }
+ bul('kelime').value=k
+ bul('kaynak').href='https://tr.wiktionary.org/wiki/'+encodeURIComponent(k)
+ if(!bul('sozluk').open)bul('sozluk').showModal()
+ bul('anlam').textContent='Vikisözlük aranıyor…'
+ const denetim=new AbortController()
+ const zaman=setTimeout(()=>denetim.abort(),8500)
+ try{
+  const adres='https://tr.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=extracts&explaintext=1&titles='
+  const cevap=await fetch(adres+encodeURIComponent(k),{signal:denetim.signal})
+  if(!cevap.ok) throw Error()
+  const json=await cevap.json()
+  if(no!==istek)return
+  const metin=json.query.pages[0].extract || ''
+  const tanim=turkceTanim(metin,k)
+  if(tanim){
+   bul('anlam').textContent='Vikisözlük · '+tanim
+  }else{
+   // Sözlükte masaldaki anlam yoksa başka bir kullanımı açıkça ayır.
+   const diger=yerel && turkceTanim(metin,k,false)
+   bul('anlam').textContent=diger ? 'Vikisözlük · Farklı bir anlam · '+diger :
+    'Vikisözlük’te Türkçe tanım bulunamadı. Kelimeyi yalın hâliyle deneyebilirsin.'
+  }
+ }catch{
+  if(no===istek)bul('anlam').textContent='Canlı tanım alınamadı. Bağlantını kontrol et veya kelimeyi yalın hâliyle tekrar dene.'
+ }finally{clearTimeout(zaman)}
+}
+// Masal listesi ve kartlar aynı sekiz article öğesini kullanır.
+makaleler.forEach((a,j)=>{
+ const i=j+1,d=masallar[j],e=ekler[j],tur=maddeler[j].dataset.tur
+ a.querySelector('.masal-meta').textContent=tur+' · '+d.n+' kelime · Yaklaşık '+sure(d)
+ const kart=document.createElement('section')
+ kart.id='kart'+i
+ kart.className='kart'
+ kart.innerHTML=`<div class="kapak"><button class="ac" aria-label="${d.ad} masalını aç" onclick="masalGoster(${i})"><img src="${a.querySelector('img').getAttribute('src')}" alt=""></button>
+ <span class="numara">${String(i).padStart(2,'0')}</span>
+ <button aria-label="${d.ad} favorisi" class="kalp" onclick="favoriyeEkle(${i})"><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.6 12.4C-2 5.6 7 0 12 7c5-7 14-1.4 8.4 5.4Z"/></svg></button></div>
+ <div class="bilgi"><span><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>${tur}</span><span><svg class="simge" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>${sure(d)}</span></div>
+ <h3><button class="ac" onclick="masalGoster(${i})">${d.ad}</button></h3><p>${e[0]}</p>
+ <div class="iz"><span></span></div>
+ <div class="satir"><small></small><button class="ana" onclick="masalGoster(${i})"></button></div>`
+ bul('kartlar').append(kart)
+ for(let id of ['sol','sag'])bul(id).add(new Option(d.ad,i))
+})
+// Küçük ekranlarda Colab çıktısının ayrıntılarını okumak için
+function grafikBuyut(buton){
+ bul('buyukGrafik').innerHTML=buton.innerHTML
+ bul('buyut').showModal()
+ bul('buyukGrafik').scrollLeft=0
+}
+function grafikDugmesi(svg,ad){
+ return `<button class="grafik" aria-label="${ad} grafiğini büyüt" title="Büyüt" onclick="grafikBuyut(this)">${svg}</button>`
+}
+bul('genel').innerHTML=grafikDugmesi(veri.genel,'Masal uzunlukları')
+
+// Her masalın numarası, sesler klasöründeki MP3 dosyasına karşılık gelir.
+function metinArasi(i){return i===4 || i===7}
+const ses=bul('masalSesi')
+function dinlemeyiBitir(){
+ ses.pause()
+ if(ses.hasAttribute('src')){
+  ses.removeAttribute('src')
+  ses.load()
+ }
+ bul('oynatici').hidden=true
+ bul('sesNotu').hidden=true
+ bul('araMetin').hidden=true
+ bul('sesEtiket').textContent='Dinle'
+}
+function sesHatasi(){
+ dinlemeyiBitir()
+ bul('sesNotu').textContent='Kayıt açılamadı. sesler klasöründeki '+aktif+'.mp3 dosyasını kontrol et.'
+ bul('sesNotu').hidden=false
+}
+function seslendir(){
+ if(!bul('araMetin').hidden)dinlemeyiBitir()
+ if(!ses.paused){
+  ses.pause()
+  return
+ }
+ if(!ses.hasAttribute('src'))ses.src='sesler/'+aktif+'.mp3'
+ bul('sesNotu').hidden=true
+ bul('oynatici').hidden=false
+ ses.play().catch(hata=>{
+  if(hata.name!=='AbortError' && ses.hasAttribute('src'))sesHatasi()
+ })
+}
+ses.onplay=()=>{bul('sesEtiket').textContent='Duraklat'}
+ses.onpause=()=>{
+ if(ses.paused && !bul('oynatici').hidden)bul('sesEtiket').textContent='Devam et'
+}
+// Yalnızca ses kaydı bulunmayan bölümde metni göster.
+ses.onended=()=>{
+ const ara=metinArasi(aktif) && !ses.src.endsWith('4-son.mp3')
+ dinlemeyiBitir()
+ if(!ara)return
+ const makale=makaleler[aktif-1]
+ const satir=aktif===4?makale.querySelector('blockquote'):makale.querySelectorAll('p,blockquote')[3]
+ bul('araBaslik').textContent=aktif===4?'Üç dilek':'Masalın sonu'
+ bul('eksikBolum').textContent=satir.textContent
+ bul('devamSes').hidden=aktif!==4
+ bul('araMetin').hidden=false
+ bul('araMetin').scrollIntoView({block:'center'})
+}
+function sonKayit(){
+ bul('araMetin').hidden=true
+ ses.src='sesler/4-son.mp3'
+ seslendir()
+}
+ses.onerror=()=>{if(ses.error && ses.hasAttribute('src'))sesHatasi()}
+ayarUygula()
+kutuphane()
+</script>
+</body></html>
