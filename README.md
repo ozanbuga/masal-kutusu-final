@@ -95,5 +95,3 @@ Masallarda geçen sözcüklerin anlamına okuma ekranından ulaşılabilmesi iç
 JavaScript’teki `kelimeAnlaminiGetir` fonksiyonu sözcüğü Türkçe küçük harfe dönüştürür ve `fetch` ile API’ye gönderir. Yanıt JSON olarak okunur. `turkceTanim` fonksiyonu `query.pages[0].extract` alanındaki metinden Türkçe açıklamayı seçer. Kullanıcı sözlük maddesinin tamamına kaynak bağlantısından ulaşabilir.
 
 İsteği incelemek için tarayıcının geliştirici araçlarında **Network → Fetch/XHR** bölümünü açıp bir kelime arayın. `api.php` isteğinin **Preview** bölümünde dönen veriyi görebilirsiniz.
-
-[Örnek API sorgusu](https://tr.wiktionary.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=extracts&explaintext=1&titles=%C5%9Fehzade) · [Vikisözlük katkıda bulunanlar](https://tr.wiktionary.org/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
