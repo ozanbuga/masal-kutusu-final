@@ -12,14 +12,6 @@ Masal Kutusu, sekiz Türk masalını bir araya getiren bir okuma ve dinleme site
 
 Sekiz JPG dosyası ile `sesler` ve `grafikler` klasörlerini HTML dosyasının yanında tutun. Siteyi kullanmak için Python kurulumu veya Colab defterini yeniden çalıştırmak gerekmez. Vikisözlük’ten güncel tanım almak için internet bağlantısı gerekir.
 
-**İsteğe bağlı yerel sunucu**  
-Python kuruluysa proje klasöründe bir terminal açıp aşağıdaki komutu çalıştırabilirsiniz.
-
-```bash
-python -m http.server 8000 --bind 127.0.0.1
-```
-
-Ardından [Masal Kutusu’nu yerel sunucuda açın](http://127.0.0.1:8000/masalkutusu.html).
 
 ## Vizeden finale
 
