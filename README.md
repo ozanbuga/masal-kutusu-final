@@ -92,9 +92,9 @@ Masallarda geçen sözcüklerin anlamına okuma ekranından ulaşılabilmesi iç
 - **Masaldaki anlamı** seçili kelimeler için metnin bağlamına göre hazırlanmış kısa açıklamadır.
 - **Vikisözlük** arama sırasında API’den alınan Türkçe tanımdır. Bağlama uygun karşılık bulunamadığında başka bir kullanım “Farklı bir anlam” etiketiyle gösterilebilir.
 
-Youtube Sunum Bağlantısı
-https://www.youtube.com/watch?v=WC2u7QchqK4
-
 JavaScript’teki `kelimeAnlaminiGetir` fonksiyonu sözcüğü Türkçe küçük harfe dönüştürür ve `fetch` ile API’ye gönderir. Yanıt JSON olarak okunur. `turkceTanim` fonksiyonu `query.pages[0].extract` alanındaki metinden Türkçe açıklamayı seçer. Kullanıcı sözlük maddesinin tamamına kaynak bağlantısından ulaşabilir.
 
 İsteği incelemek için tarayıcının geliştirici araçlarında **Network → Fetch/XHR** bölümünü açıp bir kelime arayın. `api.php` isteğinin **Preview** bölümünde dönen veriyi görebilirsiniz.
+
+Youtube Sunum Bağlantısı
+https://www.youtube.com/watch?v=WC2u7QchqK4
